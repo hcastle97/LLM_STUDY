@@ -1,0 +1,141 @@
+# Sysmon Event Log - 주요 이벤트 추출
+# Sysmon v15.0, Config: SwiftOnSecurity sysmon-config
+# 소스: 10.10.10.112 (parkjy-PC)
+# 기간: 2024-11-18 09:47 ~ 09:50 (초기 감염 시점)
+
+================================================================
+Event ID 1: Process Create
+================================================================
+
+UtcTime: 2024-11-18 00:47:23.142
+ProcessId: 7824
+Image: C:\Program Files (x86)\HNC\Office\HOffice11\Bin\hwp.exe
+CommandLine: "C:\Program Files (x86)\HNC\Office\HOffice11\Bin\hwp.exe" "C:\Users\parkjy\Downloads\2024_하반기_연봉협상_안내문.hwp"
+ParentImage: C:\Windows\explorer.exe
+ParentCommandLine: C:\Windows\explorer.exe
+User: KDF\parkjy
+Hashes: SHA256=B1C2D3E4F5A6B7C8D9E0F1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D7E8F9A0B1C2
+
+---
+
+UtcTime: 2024-11-18 00:47:31.887
+ProcessId: 8156
+Image: C:\Program Files (x86)\HNC\Office\HOffice11\Bin\gbb.exe
+CommandLine: "C:\Program Files (x86)\HNC\Office\HOffice11\Bin\gbb.exe"
+ParentImage: C:\Program Files (x86)\HNC\Office\HOffice11\Bin\hwp.exe
+ParentProcessId: 7824
+User: KDF\parkjy
+
+---
+
+UtcTime: 2024-11-18 00:47:33.204
+ProcessId: 9012
+Image: C:\Windows\System32\cmd.exe
+CommandLine: cmd.exe /c powershell.exe -nop -w hidden -enc SQBFAF...
+ParentImage: C:\Program Files (x86)\HNC\Office\HOffice11\Bin\gbb.exe
+ParentProcessId: 8156
+User: KDF\parkjy
+IntegrityLevel: Medium
+
+---
+
+UtcTime: 2024-11-18 00:47:33.892
+ProcessId: 2340
+Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+CommandLine: powershell.exe -nop -w hidden -enc SQBFAF...
+ParentImage: C:\Windows\System32\cmd.exe
+ParentProcessId: 9012
+User: KDF\parkjy
+IntegrityLevel: Medium
+
+---
+
+UtcTime: 2024-11-18 00:47:41.556
+ProcessId: 4488
+Image: C:\Users\parkjy\AppData\Local\Temp\update.exe
+CommandLine: "C:\Users\parkjy\AppData\Local\Temp\update.exe"
+ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+ParentProcessId: 2340
+User: KDF\parkjy
+Hashes: SHA256=E7D3F1A2B4C6D8E0F1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D7E8F9A0B1C2D3E4
+IntegrityLevel: Medium
+
+================================================================
+Event ID 3: Network Connection
+================================================================
+
+UtcTime: 2024-11-18 00:47:35.221
+ProcessId: 2340
+Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+User: KDF\parkjy
+Protocol: tcp
+SourceIp: 10.10.10.112
+SourcePort: 49847
+DestinationIp: 45.77.128.93
+DestinationPort: 443
+DestinationHostname: cdn-storage.darkcloud.live
+
+---
+
+UtcTime: 2024-11-18 00:47:43.887
+ProcessId: 4488
+Image: C:\Users\parkjy\AppData\Local\Temp\update.exe
+User: KDF\parkjy
+Protocol: tcp
+SourceIp: 10.10.10.112
+SourcePort: 49852
+DestinationIp: 45.77.128.93
+DestinationPort: 443
+DestinationHostname: api-service.darkcloud.live
+
+================================================================
+Event ID 11: File Created
+================================================================
+
+UtcTime: 2024-11-18 00:47:40.112
+ProcessId: 2340
+Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+TargetFilename: C:\Users\parkjy\AppData\Local\Temp\update.exe
+Hashes: SHA256=E7D3F1A2B4C6D8E0F1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D7E8F9A0B1C2D3E4
+
+---
+
+UtcTime: 2024-11-18 00:47:55.334
+ProcessId: 4488
+Image: C:\Users\parkjy\AppData\Local\Temp\update.exe
+TargetFilename: C:\Users\parkjy\AppData\Roaming\Microsoft\svchost_helper.exe
+Hashes: SHA256=A1B2C3D4E5F6A7B8C9D0E1F2A3B4C5D6E7F8A9B0C1D2E3F4A5B6C7D8E9F0A1B2
+
+================================================================
+Event ID 13: Registry Value Set
+================================================================
+
+UtcTime: 2024-11-18 00:47:56.001
+ProcessId: 4488
+Image: C:\Users\parkjy\AppData\Local\Temp\update.exe
+EventType: SetValue
+TargetObject: HKCU\Software\Microsoft\Windows\CurrentVersion\Run\WindowsUpdateHelper
+Details: C:\Users\parkjy\AppData\Roaming\Microsoft\svchost_helper.exe
+
+================================================================
+Event ID 8: CreateRemoteThread (Mimikatz)
+================================================================
+
+UtcTime: 2024-11-20 05:35:22.109
+SourceProcessId: 5544
+SourceImage: C:\Windows\Temp\m.exe
+TargetProcessId: 672
+TargetImage: C:\Windows\System32\lsass.exe
+SourceUser: KDF\lee.sh
+
+================================================================
+Event ID 10: Process Access (LSASS)
+================================================================
+
+UtcTime: 2024-11-20 05:35:22.223
+SourceProcessId: 5544
+SourceImage: C:\Windows\Temp\m.exe
+TargetProcessId: 672
+TargetImage: C:\Windows\System32\lsass.exe
+GrantedAccess: 0x1010
+SourceUser: KDF\lee.sh

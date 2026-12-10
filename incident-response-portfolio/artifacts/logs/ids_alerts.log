@@ -1,0 +1,101 @@
+# Suricata IDS Alert Log - 주요 탐지 이벤트
+# 장비: KDF-IDS01 (Suricata 7.0)
+# 룰셋: ET Pro + Custom Rules
+# 기간: 2024-11-18 ~ 2024-11-25
+
+# Format: [Timestamp] [**] [SID:REV] Alert Message [**] [Classification] [Priority] {Proto} SRC -> DST
+
+# ============================================================
+# 11/18 - 초기 감염 시점
+# ============================================================
+
+[2024-11-18 09:47:34] [**] [1:2028371:3] ET TROJAN Observed Malicious SSL Cert (DarkCloud C2) [**]
+  [Classification: A Network Trojan was Detected] [Priority: 1]
+  {TCP} 10.10.10.112:49847 -> 45.77.128.93:443
+
+[2024-11-18 09:47:35] [**] [1:2024792:4] ET POLICY PE EXE or DLL Windows file download HTTP [**]
+  [Classification: Potential Corporate Privacy Violation] [Priority: 1]
+  {TCP} 45.77.128.93:443 -> 10.10.10.112:49847
+
+[2024-11-18 09:47:43] [**] [1:2028372:2] ET TROJAN Possible APT C2 Beacon (HTTPS POST with encoded data) [**]
+  [Classification: A Network Trojan was Detected] [Priority: 1]
+  {TCP} 10.10.10.112:49852 -> 45.77.128.93:443
+
+# ============================================================
+# 11/18~11/25 - 반복 C2 비콘 (샘플)
+# ============================================================
+
+[2024-11-18 10:15:22] [**] [1:2028372:2] ET TROJAN Possible APT C2 Beacon (HTTPS POST with encoded data) [**]
+  [Classification: A Network Trojan was Detected] [Priority: 1]
+  {TCP} 10.10.10.112:50123 -> 45.77.128.93:443
+
+[2024-11-18 10:42:11] [**] [1:2028372:2] ET TROJAN Possible APT C2 Beacon (HTTPS POST with encoded data) [**]
+  [Classification: A Network Trojan was Detected] [Priority: 1]
+  {TCP} 10.10.10.112:50289 -> 45.77.128.93:443
+
+# ... (매 비콘마다 동일 알림 반복, 총 약 120건)
+
+# ============================================================
+# 11/20 - Mimikatz 사용 / 내부 이동
+# ============================================================
+
+[2024-11-20 14:23:08] [**] [1:2019876:3] ET SCAN RDP Connection Attempt to Non-Standard Network [**]
+  [Classification: Attempted Information Leak] [Priority: 2]
+  {TCP} 10.10.10.112:51234 -> 10.10.10.87:3389
+
+[2024-11-20 14:35:25] [**] [1:2024000:2] ET POLICY Mimikatz LSASS Access Detected (Sysmon correlation) [**]
+  [Classification: Credential Access Attempt] [Priority: 1]
+  {LOCAL} 10.10.10.87 (m.exe -> lsass.exe)
+
+# ============================================================
+# 11/21 - PsExec 사용
+# ============================================================
+
+[2024-11-21 10:12:28] [**] [1:2013926:4] ET ATTACK_RESPONSE PsExec Service Install Detected [**]
+  [Classification: Successful Administrator Privilege Gain] [Priority: 1]
+  {TCP} 10.10.10.87:52001 -> 10.10.20.10:445
+
+[2024-11-21 10:12:30] [**] [1:2024564:3] ET POLICY SMB2 NT Create with admin share access [**]
+  [Classification: Potential Corporate Privacy Violation] [Priority: 2]
+  {TCP} 10.10.10.87:52002 -> 10.10.20.10:445
+
+# ============================================================
+# 11/22 - Fallback C2 접속 시도
+# ============================================================
+
+[2024-11-22 15:30:11] [**] [1:2028373:1] ET TROJAN Observed Suspicious SSL Cert (CloudFront-CDN Impersonation) [**]
+  [Classification: A Network Trojan was Detected] [Priority: 1]
+  {TCP} 10.10.10.112:55001 -> 103.45.67.221:443
+
+# ============================================================
+# 11/24 - 데이터 유출 (핵심 탐지)
+# ============================================================
+
+[2024-11-24 02:00:15] [**] [1:2028374:1] ET TROJAN Large Outbound HTTPS Transfer from Server Subnet [**]
+  [Classification: A Network Trojan was Detected] [Priority: 1]
+  {TCP} 10.10.20.50:54001 -> 45.77.128.93:443
+
+[2024-11-24 02:00:16] [**] [1:9000001:1] LOCAL Server-to-External Direct HTTPS (Policy Violation) [**]
+  [Classification: Policy Violation] [Priority: 1]
+  {TCP} 10.10.20.50:54001 -> 45.77.128.93:443
+
+[2024-11-24 02:32:44] [**] [1:2028374:1] ET TROJAN Large Outbound HTTPS Transfer from Server Subnet [**]
+  [Classification: A Network Trojan was Detected] [Priority: 1]
+  {TCP} 10.10.20.50:54123 -> 45.77.128.93:443
+
+[2024-11-24 03:05:22] [**] [1:2028374:1] ET TROJAN Large Outbound HTTPS Transfer from Server Subnet [**]
+  [Classification: A Network Trojan was Detected] [Priority: 1]
+  {TCP} 10.10.20.50:54256 -> 45.77.128.93:443
+
+# ============================================================
+# 알림 통계 요약
+# ============================================================
+# SID 2028372 (C2 Beacon):       약 120건
+# SID 2028371 (Malicious SSL):   1건
+# SID 2028374 (Large Transfer):  3건
+# SID 9000001 (Policy Violation): 3건
+# SID 2013926 (PsExec):          1건
+# SID 2024000 (Mimikatz):        1건
+# SID 2019876 (RDP Scan):        1건
+# SID 2028373 (Fallback C2):     1건
+# 합계:                          약 131건

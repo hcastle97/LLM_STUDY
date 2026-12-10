@@ -1,0 +1,43 @@
+# Palo Alto Networks Firewall Log - 주요 이벤트 추출
+# 장비: PA-3220 (KDF-FW01)
+# 기간: 2024-11-18 ~ 2024-11-25
+# 필터: 의심 IP/도메인 관련 세션
+
+# Format: Date,Time,Source,SrcPort,Destination,DstPort,Proto,Action,Rule,App,Bytes_Sent,Bytes_Recv,SessionDuration
+
+# === 초기 C2 다운로드 (11/18) ===
+2024-11-18,09:47:34,10.10.10.112,49847,45.77.128.93,443,tcp,allow,Allow-HTTPS-Out,ssl,2847,156320,8,"cdn-storage.darkcloud.live"
+2024-11-18,09:47:43,10.10.10.112,49852,45.77.128.93,443,tcp,allow,Allow-HTTPS-Out,ssl,1024,512,3600,"api-service.darkcloud.live"
+
+# === C2 비콘 트래픽 (11/18~11/25, 샘플) ===
+2024-11-18,10:15:22,10.10.10.112,50123,45.77.128.93,443,tcp,allow,Allow-HTTPS-Out,ssl,856,432,5,"api-service.darkcloud.live"
+2024-11-18,10:42:11,10.10.10.112,50289,45.77.128.93,443,tcp,allow,Allow-HTTPS-Out,ssl,912,488,4,"api-service.darkcloud.live"
+2024-11-18,11:18:33,10.10.10.112,50445,45.77.128.93,443,tcp,allow,Allow-HTTPS-Out,ssl,1024,576,6,"api-service.darkcloud.live"
+2024-11-18,11:55:07,10.10.10.112,50612,45.77.128.93,443,tcp,allow,Allow-HTTPS-Out,ssl,880,448,4,"api-service.darkcloud.live"
+2024-11-18,12:31:44,10.10.10.112,50778,45.77.128.93,443,tcp,allow,Allow-HTTPS-Out,ssl,944,504,5,"api-service.darkcloud.live"
+# ... (20~40분 간격으로 반복, 업무시간 동안 약 15~20회/일)
+
+# === 내부 이동: RDP (11/20) ===
+2024-11-20,14:23:08,10.10.10.112,51234,10.10.10.87,3389,tcp,allow,Allow-Internal-RDP,ms-rdp,245760,1843200,7200,"Internal RDP"
+2024-11-20,16:30:12,10.10.10.112,51567,10.10.10.87,3389,tcp,allow,Allow-Internal-RDP,ms-rdp,122880,921600,3600,"Internal RDP"
+
+# === 내부 이동: PsExec to DC (11/21) ===
+2024-11-21,10:12:28,10.10.10.87,52001,10.10.20.10,445,tcp,allow,Allow-Admin-SMB,ms-ds-smb,8192,4096,1800,"SMB to DC"
+2024-11-21,10:12:30,10.10.10.87,52002,10.10.20.10,445,tcp,allow,Allow-Admin-SMB,ms-ds-smb,65536,32768,1800,"PSEXESVC Upload"
+
+# === 내부 이동: DC to DB (11/23) ===
+2024-11-23,23:10:02,10.10.20.10,53100,10.10.20.50,445,tcp,allow,Allow-Server-SMB,ms-ds-smb,4096,2048,600,"SMB to DB"
+2024-11-23,23:10:05,10.10.20.10,53101,10.10.20.50,1433,tcp,allow,Allow-SQL,mssql-db,2048,1024,14400,"SQL Connection"
+
+# === 데이터 유출 (11/24 새벽) ===
+# DB서버에서 외부로의 직접 HTTPS 통신 (비정상!)
+2024-11-24,02:00:15,10.10.20.50,54001,45.77.128.93,443,tcp,allow,Allow-HTTPS-Out,ssl,52428800,2048,1800,"api-service.darkcloud.live"
+2024-11-24,02:32:44,10.10.20.50,54123,45.77.128.93,443,tcp,allow,Allow-HTTPS-Out,ssl,52428800,2048,1920,"api-service.darkcloud.live"
+2024-11-24,03:05:22,10.10.20.50,54256,45.77.128.93,443,tcp,allow,Allow-HTTPS-Out,ssl,33554432,1536,1680,"api-service.darkcloud.live"
+
+# === Fallback C2 시도 (11/22, Primary 접속 실패 시) ===
+2024-11-22,15:30:11,10.10.10.112,55001,103.45.67.221,443,tcp,allow,Allow-HTTPS-Out,ssl,768,384,3,"cdn-assets.cloudfront-cdn.xyz"
+
+# === 비정상 DNS 쿼리 (C2 도메인 Resolve) ===
+2024-11-18,09:47:33,10.10.10.112,52345,10.10.1.30,53,udp,allow,Allow-DNS,dns,78,142,1,"Query: cdn-storage.darkcloud.live"
+2024-11-18,09:47:42,10.10.10.112,52346,10.10.1.30,53,udp,allow,Allow-DNS,dns,74,138,1,"Query: api-service.darkcloud.live"
