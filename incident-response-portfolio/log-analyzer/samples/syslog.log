@@ -1,0 +1,11 @@
+Dec 10 08:00:00 webserver systemd[1]: Started nginx.service - A high performance web server and a reverse proxy server.
+Dec 10 08:00:01 webserver systemd[1]: Started sshd.service - OpenSSH server daemon.
+Dec 10 08:05:00 webserver CRON[11000]: (root) CMD (/usr/local/bin/backup.sh)
+Dec 10 08:10:00 webserver kernel: [UFW BLOCK] possible SYN flood from 10.0.0.50
+Dec 10 09:00:00 webserver systemd[1]: Starting logrotate.service...
+Dec 10 09:00:05 webserver systemd[1]: logrotate.service: Succeeded.
+Dec 10 10:00:00 webserver systemd[1]: Started nginx.service - reloaded configuration.
+Dec 10 12:00:00 webserver CRON[12000]: (root) CMD (/usr/local/bin/health-check.sh)
+Dec 10 14:00:00 webserver systemd[1]: Stopping nginx.service...
+Dec 10 14:00:01 webserver systemd[1]: Stopped nginx.service.
+Dec 10 14:00:02 webserver systemd[1]: Started nginx.service - A high performance web server and a reverse proxy server.
