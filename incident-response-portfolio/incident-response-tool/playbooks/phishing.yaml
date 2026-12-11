@@ -1,0 +1,40 @@
+id: phishing
+name: 피싱 메일 대응
+category: phishing
+severity: medium
+description: 피싱 이메일 수신 탐지 및 대응 플레이북
+
+steps:
+  - name: 피싱 메일 분석
+    description: 수신된 피싱 메일의 발신자, 헤더, 본문, 첨부파일을 분석합니다.
+    mode: manual
+
+  - name: 악성 URL/첨부파일 확인
+    description: 메일에 포함된 URL이나 첨부파일의 악성 여부를 확인합니다.
+    mode: manual
+    commands:
+      - "curl -s https://www.virustotal.com/api/v3/urls/{url_id}"
+
+  - name: 피해 범위 확인
+    description: 동일 피싱 메일을 수신한 사용자 목록을 확인합니다.
+    mode: manual
+
+  - name: 메일 서버에서 해당 메일 삭제
+    description: 메일 서버에서 해당 피싱 메일을 일괄 삭제합니다.
+    mode: auto
+
+  - name: 클릭/다운로드 사용자 확인
+    description: 피싱 링크를 클릭했거나 첨부파일을 다운로드한 사용자를 식별합니다.
+    mode: manual
+
+  - name: 피해 사용자 비밀번호 초기화
+    description: 자격증명을 입력한 사용자의 비밀번호를 강제 변경합니다.
+    mode: manual
+
+  - name: 발신 도메인 차단
+    description: 피싱 메일 발신 도메인을 메일 필터에 추가합니다.
+    mode: auto
+
+  - name: 보안 인식 교육 공지
+    description: 전사 피싱 주의 공지를 발송합니다.
+    mode: manual

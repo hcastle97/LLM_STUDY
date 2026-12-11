@@ -1,0 +1,43 @@
+id: brute_force
+name: 브루트포스 공격 대응
+category: brute_force
+severity: high
+description: SSH/RDP 등 인증 서비스에 대한 브루트포스 공격 탐지 및 대응 플레이북
+
+steps:
+  - name: 공격 IP 식별
+    description: 로그 분석을 통해 브루트포스 시도 IP를 식별합니다.
+    mode: manual
+    commands:
+      - "grep 'Failed password' /var/log/auth.log | awk '{print $11}' | sort | uniq -c | sort -rn"
+
+  - name: 공격 규모 확인
+    description: 실패한 로그인 시도 횟수와 대상 계정을 확인합니다.
+    mode: manual
+    commands:
+      - "grep 'Failed password' /var/log/auth.log | wc -l"
+      - "grep 'Failed password' /var/log/auth.log | awk '{print $9}' | sort | uniq -c | sort -rn"
+
+  - name: 계정 침해 여부 확인
+    description: 브루트포스 이후 성공적인 로그인이 있었는지 확인합니다.
+    mode: manual
+    commands:
+      - "grep 'Accepted' /var/log/auth.log | grep -F '{source_ip}'"
+
+  - name: 공격 IP 차단
+    description: 방화벽에서 공격 출발지 IP를 차단합니다.
+    mode: auto
+    commands:
+      - "iptables -A INPUT -s {source_ip} -j DROP"
+
+  - name: 비밀번호 정책 강화 확인
+    description: 비밀번호 복잡성 정책과 계정 잠금 정책을 확인합니다.
+    mode: manual
+
+  - name: 침해된 계정 비밀번호 초기화
+    description: 브루트포스 대상이 된 계정의 비밀번호를 강제 변경합니다.
+    mode: manual
+
+  - name: 모니터링 강화
+    description: 해당 IP 대역에 대한 모니터링 룰을 추가합니다.
+    mode: manual

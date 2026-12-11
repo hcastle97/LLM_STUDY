@@ -1,0 +1,45 @@
+id: ddos
+name: DDoS 공격 대응
+category: ddos
+severity: critical
+description: 분산 서비스 거부(DDoS) 공격 탐지 및 완화 대응 플레이북
+
+steps:
+  - name: 공격 유형 식별
+    description: 네트워크 트래픽 분석을 통해 DDoS 공격 유형을 식별합니다 (SYN Flood, UDP Flood, HTTP Flood 등).
+    mode: manual
+    commands:
+      - "tcpdump -i eth0 -c 1000 -w ddos_sample.pcap"
+      - "netstat -an | awk '{print $6}' | sort | uniq -c | sort -rn"
+
+  - name: 트래픽 볼륨 측정
+    description: 현재 인바운드 트래픽 볼륨과 정상 대비 증가율을 확인합니다.
+    mode: manual
+
+  - name: 공격 출발지 분석
+    description: 주요 공격 출발지 IP 대역과 지역을 분석합니다.
+    mode: manual
+    commands:
+      - "netstat -an | grep SYN_RECV | awk '{print $5}' | cut -d: -f1 | sort | uniq -c | sort -rn | head -20"
+
+  - name: Rate Limiting 적용
+    description: 웹 서버 및 방화벽에 Rate Limiting 룰을 적용합니다.
+    mode: auto
+    commands:
+      - "iptables -A INPUT -p tcp --dport 80 -m connlimit --connlimit-above 50 -j DROP"
+
+  - name: CDN/Anti-DDoS 서비스 활성화
+    description: CDN 또는 Anti-DDoS 서비스를 통한 트래픽 우회를 설정합니다.
+    mode: manual
+
+  - name: ISP 협조 요청
+    description: 대규모 공격의 경우 ISP에 업스트림 필터링을 요청합니다.
+    mode: manual
+
+  - name: 서비스 가용성 모니터링
+    description: 완화 조치 후 서비스 정상 여부를 모니터링합니다.
+    mode: manual
+
+  - name: 공격 IP 블랙리스트 등록
+    description: 식별된 공격 IP를 영구 차단 목록에 등록합니다.
+    mode: auto
