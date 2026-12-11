@@ -155,6 +155,147 @@ class IptablesParser:
         return entries
 
 
+class SysmonParser:
+    HEADER_PATTERN = re.compile(
+        r"^\[(?P<timestamp>[^\]]+)\]\s+EventID=(?P<event_id>\d+)\s+"
+        r"Computer=(?P<computer>\S+)\s+(?P<fields>.+)$"
+    )
+    KV_PATTERN = re.compile(r'(\w+)=("(?:[^"\\]|\\.)*"|\S+)')
+
+    def parse(self, lines: List[str]) -> List[LogEntry]:
+        entries = []
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            m = self.HEADER_PATTERN.match(line)
+            if not m:
+                continue
+
+            ts = self._parse_timestamp(m.group("timestamp"))
+            event_id = int(m.group("event_id"))
+            computer = m.group("computer")
+
+            fields = {}
+            for kv in self.KV_PATTERN.finditer(m.group("fields")):
+                key = kv.group(1)
+                val = kv.group(2).strip('"')
+                fields[key] = val
+
+            extra = {"event_id": event_id, "computer": computer}
+            extra.update(fields)
+
+            source_ip = fields.get("DestinationIp") or fields.get("SourceIp")
+            message = self._build_message(event_id, fields)
+            severity = "warning" if event_id in (3, 22) else "info"
+
+            entries.append(LogEntry(
+                timestamp=ts,
+                source_ip=source_ip,
+                message=message,
+                raw=line,
+                log_type="sysmon",
+                severity=severity,
+                extra=extra,
+            ))
+        return entries
+
+    @staticmethod
+    def _parse_timestamp(ts_str: str) -> Optional[datetime]:
+        try:
+            cleaned = ts_str.replace(",", ".")
+            if "+" in cleaned or cleaned.endswith("Z"):
+                from datetime import timezone, timedelta as td
+                base = cleaned
+                tz_offset = None
+                if cleaned.endswith("Z"):
+                    base = cleaned[:-1]
+                    tz_offset = timezone.utc
+                elif "+" in cleaned.split("T", 1)[-1]:
+                    idx = cleaned.rindex("+")
+                    base = cleaned[:idx]
+                    hh, mm = cleaned[idx+1:].split(":")
+                    tz_offset = timezone(td(hours=int(hh), minutes=int(mm)))
+                elif cleaned.count("-") > 2:
+                    idx = cleaned.rindex("-")
+                    base = cleaned[:idx]
+                    hh, mm = cleaned[idx+1:].split(":")
+                    tz_offset = timezone(td(hours=-int(hh), minutes=-int(mm)))
+                if "." in base:
+                    dt = datetime.strptime(base, "%Y-%m-%dT%H:%M:%S.%f")
+                else:
+                    dt = datetime.strptime(base, "%Y-%m-%dT%H:%M:%S")
+                if tz_offset:
+                    dt = dt.replace(tzinfo=tz_offset)
+                return dt
+            return datetime.fromisoformat(cleaned)
+        except (ValueError, IndexError):
+            return None
+
+    @staticmethod
+    def _build_message(event_id: int, fields: dict) -> str:
+        if event_id == 1:
+            return f"Process Create: {fields.get('Process', '?')} by {fields.get('User', '?')}"
+        if event_id == 3:
+            return f"Network Connection: {fields.get('DestinationIp', '?')}:{fields.get('DestinationPort', '?')}"
+        if event_id == 7:
+            return f"Image Loaded: {fields.get('ImageLoaded', '?')} by {fields.get('Process', '?')}"
+        if event_id == 11:
+            return f"File Create: {fields.get('TargetFilename', '?')}"
+        if event_id == 22:
+            return f"DNS Query: {fields.get('QueryName', '?')}"
+        return f"Sysmon EventID={event_id}"
+
+
+class ProxyParser:
+    PATTERN = re.compile(
+        r"(?P<timestamp>[\d.]+)\s+(?P<duration>\d+)\s+(?P<client_ip>\S+)\s+"
+        r"(?P<result>\S+)/(?P<status>\d+)\s+(?P<bytes>\d+)\s+(?P<method>\S+)\s+"
+        r"(?P<url>\S+)\s+(?P<user>\S+)\s+(?P<hierarchy>\S+)\s+(?P<content_type>\S+)"
+    )
+
+    def parse(self, lines: List[str]) -> List[LogEntry]:
+        entries = []
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            m = self.PATTERN.match(line)
+            if not m:
+                continue
+
+            ts = self._parse_timestamp(m.group("timestamp"))
+            status = int(m.group("status"))
+            severity = "warning" if status >= 400 else "info"
+
+            entries.append(LogEntry(
+                timestamp=ts,
+                source_ip=m.group("client_ip"),
+                message=f'{m.group("method")} {m.group("url")} {status}',
+                raw=line,
+                log_type="proxy",
+                severity=severity,
+                extra={
+                    "method": m.group("method"),
+                    "url": m.group("url"),
+                    "status": status,
+                    "bytes": int(m.group("bytes")),
+                    "result_code": m.group("result"),
+                    "hierarchy": m.group("hierarchy"),
+                    "content_type": m.group("content_type"),
+                    "duration": int(m.group("duration")),
+                },
+            ))
+        return entries
+
+    @staticmethod
+    def _parse_timestamp(ts_str: str) -> Optional[datetime]:
+        try:
+            return datetime.fromtimestamp(float(ts_str))
+        except (ValueError, OSError):
+            return None
+
+
 class AuthLogParser:
     PATTERNS = {
         "failed": re.compile(

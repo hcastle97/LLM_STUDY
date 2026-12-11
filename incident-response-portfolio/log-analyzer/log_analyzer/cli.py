@@ -12,6 +12,8 @@ from .parsers import (
     IptablesParser,
     NginxParser,
     SyslogParser,
+    SysmonParser,
+    ProxyParser,
 )
 from .detector import AnomalyDetector
 from .stats import StatisticsAnalyzer
@@ -23,6 +25,8 @@ PARSERS = {
     "nginx": NginxParser,
     "iptables": IptablesParser,
     "auth": AuthLogParser,
+    "sysmon": SysmonParser,
+    "proxy": ProxyParser,
 }
 
 
@@ -69,6 +73,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def detect_log_type(filepath: str) -> str:
     name = Path(filepath).name.lower()
+    if "sysmon" in name:
+        return "sysmon"
+    if "proxy" in name or "squid" in name:
+        return "proxy"
     if "auth" in name:
         return "auth"
     if "iptables" in name or "firewall" in name:

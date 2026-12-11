@@ -1,0 +1,244 @@
+[
+  {
+    "alert_id": "EDR-2023-0329-001",
+    "timestamp": "2023-03-29T09:00:00.700+09:00",
+    "severity": "critical",
+    "hostname": "DESKTOP-SEC042",
+    "ip": "172.16.10.42",
+    "user": "SECURETECH\\j.kim",
+    "detection_name": "DLL Side-Loading via Signed Application",
+    "description": "3CXDesktopApp.exe loaded a trojanized ffmpeg.dll via DLL side-loading. The DLL hash matches known 3CX supply chain compromise indicators. The legitimate application signature was used to bypass security controls.",
+    "process": {
+      "name": "3CXDesktopApp.exe",
+      "pid": 7340,
+      "path": "C:\\Users\\j.kim\\AppData\\Local\\Programs\\3CXDesktopApp\\3CXDesktopApp.exe",
+      "parent": "explorer.exe",
+      "parent_pid": 3204,
+      "command_line": "\"C:\\Users\\j.kim\\AppData\\Local\\Programs\\3CXDesktopApp\\3CXDesktopApp.exe\" --auto-start",
+      "loaded_dll": "C:\\Users\\j.kim\\AppData\\Local\\Programs\\3CXDesktopApp\\ffmpeg.dll"
+    },
+    "mitre_technique": "T1574.002",
+    "mitre_tactic": "Defense Evasion, Persistence",
+    "ioc_matches": [
+      {
+        "type": "sha256",
+        "value": "7986bbaee8940da11ce089383521ab420c443ab7b15ed42aed91fd31ce833896",
+        "source": "CrowdStrike Intelligence"
+      }
+    ],
+    "recommended_action": "Isolate host immediately. Terminate 3CXDesktopApp.exe process tree. Collect memory dump and forensic image before remediation."
+  },
+  {
+    "alert_id": "EDR-2023-0329-002",
+    "timestamp": "2023-03-29T09:00:01.000+09:00",
+    "severity": "high",
+    "hostname": "DESKTOP-SEC042",
+    "ip": "172.16.10.42",
+    "user": "SECURETECH\\j.kim",
+    "detection_name": "Suspicious Embedded Payload in Signed DLL",
+    "description": "d3dcompiler_47.dll loaded by 3CXDesktopApp.exe contains an encrypted payload section with FEEDFACE magic marker. Despite valid Microsoft signature, the DLL contains anomalous embedded data typical of supply chain compromise.",
+    "process": {
+      "name": "3CXDesktopApp.exe",
+      "pid": 7340,
+      "path": "C:\\Users\\j.kim\\AppData\\Local\\Programs\\3CXDesktopApp\\3CXDesktopApp.exe",
+      "parent": "explorer.exe",
+      "parent_pid": 3204,
+      "loaded_dll": "C:\\Users\\j.kim\\AppData\\Local\\Programs\\3CXDesktopApp\\d3dcompiler_47.dll"
+    },
+    "mitre_technique": "T1027",
+    "mitre_tactic": "Defense Evasion",
+    "ioc_matches": [
+      {
+        "type": "sha256",
+        "value": "11be1803e2e307b647a8a7e02d128335c448ff741bf06bf52b332e0bbf423b03",
+        "source": "SentinelOne SmoothOperator Report"
+      },
+      {
+        "type": "pattern",
+        "value": "FEEDFACE magic bytes at offset 0x4E830",
+        "source": "Behavioral Analysis"
+      }
+    ],
+    "recommended_action": "Quarantine DLL for analysis. Check other endpoints for same DLL hash. Submit to sandbox for dynamic analysis."
+  },
+  {
+    "alert_id": "EDR-2023-0329-003",
+    "timestamp": "2023-03-29T09:05:01.000+09:00",
+    "severity": "critical",
+    "hostname": "DESKTOP-SEC042",
+    "ip": "172.16.10.42",
+    "user": "SECURETECH\\j.kim",
+    "detection_name": "Connection to Known Malicious C2 Domain",
+    "description": "3CXDesktopApp.exe established HTTPS connection to akamaicontainer.com (104.21.73.200:443), a known command-and-control domain associated with Lazarus Group / UNC4736 (3CX supply chain attack campaign C0057). Domain masquerades as legitimate Akamai cloud service.",
+    "process": {
+      "name": "3CXDesktopApp.exe",
+      "pid": 7340,
+      "path": "C:\\Users\\j.kim\\AppData\\Local\\Programs\\3CXDesktopApp\\3CXDesktopApp.exe",
+      "connection": {
+        "destination_ip": "104.21.73.200",
+        "destination_port": 443,
+        "destination_domain": "akamaicontainer.com",
+        "protocol": "HTTPS"
+      }
+    },
+    "mitre_technique": "T1071.001",
+    "mitre_tactic": "Command and Control",
+    "ioc_matches": [
+      {
+        "type": "domain",
+        "value": "akamaicontainer.com",
+        "source": "CrowdStrike Falcon Intelligence"
+      },
+      {
+        "type": "domain",
+        "value": "azuredeploystore.com",
+        "source": "CrowdStrike Falcon Intelligence"
+      },
+      {
+        "type": "domain",
+        "value": "msstorageazure.com",
+        "source": "CrowdStrike Falcon Intelligence"
+      }
+    ],
+    "recommended_action": "Block all identified C2 domains at firewall and DNS level. Isolate affected host. Check proxy logs for other endpoints connecting to these domains."
+  },
+  {
+    "alert_id": "EDR-2023-0329-004",
+    "timestamp": "2023-03-29T09:00:30.000+09:00",
+    "severity": "medium",
+    "hostname": "DESKTOP-SEC042",
+    "ip": "172.16.10.42",
+    "user": "SECURETECH\\j.kim",
+    "detection_name": "Suspicious ICO File Download from GitHub Raw Content",
+    "description": "3CXDesktopApp.exe downloaded multiple ICO files (icon0.ico through icon15.ico) from raw.githubusercontent.com/IconStorages/images/main/. This matches known 3CX attack pattern where C2 addresses are steganographically encoded in ICO file data appended after the image.",
+    "process": {
+      "name": "3CXDesktopApp.exe",
+      "pid": 7340,
+      "path": "C:\\Users\\j.kim\\AppData\\Local\\Programs\\3CXDesktopApp\\3CXDesktopApp.exe",
+      "downloaded_files": [
+        "C:\\Users\\j.kim\\AppData\\Local\\Temp\\icon0.ico",
+        "C:\\Users\\j.kim\\AppData\\Local\\Temp\\icon1.ico",
+        "C:\\Users\\j.kim\\AppData\\Local\\Temp\\icon5.ico",
+        "C:\\Users\\j.kim\\AppData\\Local\\Temp\\icon10.ico",
+        "C:\\Users\\j.kim\\AppData\\Local\\Temp\\icon15.ico"
+      ]
+    },
+    "mitre_technique": "T1140",
+    "mitre_tactic": "Defense Evasion",
+    "ioc_matches": [
+      {
+        "type": "url",
+        "value": "raw.githubusercontent.com/IconStorages/images/main/icon*.ico",
+        "source": "Volexity Threat Intelligence"
+      }
+    ],
+    "recommended_action": "Collect ICO files for forensic analysis. Extract encoded C2 addresses. Cross-reference decoded domains with threat intelligence feeds."
+  },
+  {
+    "alert_id": "EDR-2023-0329-005",
+    "timestamp": "2023-03-29T09:22:00.000+09:00",
+    "severity": "high",
+    "hostname": "DESKTOP-SEC042",
+    "ip": "172.16.10.42",
+    "user": "SECURETECH\\j.kim",
+    "detection_name": "Browser Credential Store Access by Non-Browser Process",
+    "description": "3CXDesktopApp.exe attempted to access Chrome browser credential store (Login Data SQLite database). A VoIP application should not need access to browser credentials. This indicates credential harvesting by the VEILEDSIGNAL payload.",
+    "process": {
+      "name": "3CXDesktopApp.exe",
+      "pid": 7340,
+      "path": "C:\\Users\\j.kim\\AppData\\Local\\Programs\\3CXDesktopApp\\3CXDesktopApp.exe",
+      "accessed_file": "C:\\Users\\j.kim\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Login Data",
+      "spawned_command": "cmd.exe /c dir \"C:\\Users\\j.kim\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Login Data\""
+    },
+    "mitre_technique": "T1005",
+    "mitre_tactic": "Collection",
+    "ioc_matches": [
+      {
+        "type": "behavior",
+        "value": "Non-browser process accessing browser credential store",
+        "source": "CrowdStrike Behavioral Detection"
+      }
+    ],
+    "recommended_action": "Assume credentials compromised. Force password reset for user j.kim across all accounts. Revoke active sessions and tokens."
+  },
+  {
+    "alert_id": "EDR-2023-0329-006",
+    "timestamp": "2023-03-29T09:30:01.000+09:00",
+    "severity": "high",
+    "hostname": "DESKTOP-SEC042",
+    "ip": "172.16.10.42",
+    "user": "SECURETECH\\j.kim",
+    "detection_name": "Active Directory Enumeration from Workstation",
+    "description": "3CXDesktopApp.exe initiated multiple LDAP queries to domain controller DC-01 (172.16.0.10) on ports 389 and 636. Combined with internal network scanning to multiple hosts on various service ports (RDP 3389, SSH 22, HTTP 80/443, WinRM 5985). Pattern indicates automated internal reconnaissance.",
+    "process": {
+      "name": "3CXDesktopApp.exe",
+      "pid": 7340,
+      "path": "C:\\Users\\j.kim\\AppData\\Local\\Programs\\3CXDesktopApp\\3CXDesktopApp.exe",
+      "network_connections": [
+        {"dest": "172.16.0.10:389", "proto": "LDAP"},
+        {"dest": "172.16.0.10:636", "proto": "LDAPS"},
+        {"dest": "172.16.0.20:445", "proto": "SMB"},
+        {"dest": "172.16.0.30:3389", "proto": "RDP"},
+        {"dest": "172.16.0.31:22", "proto": "SSH"},
+        {"dest": "172.16.0.32:80", "proto": "HTTP"},
+        {"dest": "172.16.0.33:443", "proto": "HTTPS"},
+        {"dest": "172.16.0.34:8080", "proto": "HTTP-ALT"},
+        {"dest": "172.16.0.35:5985", "proto": "WinRM"}
+      ]
+    },
+    "mitre_technique": "T1018",
+    "mitre_tactic": "Discovery",
+    "ioc_matches": [
+      {
+        "type": "behavior",
+        "value": "VoIP application performing LDAP enumeration and port scanning",
+        "source": "CrowdStrike Behavioral Detection"
+      }
+    ],
+    "recommended_action": "Review AD audit logs for enumeration scope. Check if any lateral movement occurred. Enable enhanced LDAP auditing on domain controllers."
+  },
+  {
+    "alert_id": "EDR-2023-0329-007",
+    "timestamp": "2023-03-29T10:30:00.000+09:00",
+    "severity": "critical",
+    "hostname": "DESKTOP-SEC042",
+    "ip": "172.16.10.42",
+    "user": "SECURETECH\\j.kim",
+    "detection_name": "Large Data Exfiltration to Known C2 Infrastructure",
+    "description": "3CXDesktopApp.exe transferred approximately 850KB of data via HTTPS to known C2 domains (akamaicontainer.com, azuredeploystore.com, msstorageazure.com) over a 30-minute window. Outbound data volume significantly exceeds normal VoIP signaling traffic. Data exfiltration over encrypted C2 channel confirmed.",
+    "process": {
+      "name": "3CXDesktopApp.exe",
+      "pid": 7340,
+      "path": "C:\\Users\\j.kim\\AppData\\Local\\Programs\\3CXDesktopApp\\3CXDesktopApp.exe",
+      "data_transfer": {
+        "total_bytes_sent": 872400,
+        "duration_minutes": 30,
+        "destinations": [
+          "akamaicontainer.com",
+          "azuredeploystore.com",
+          "msstorageazure.com"
+        ]
+      }
+    },
+    "mitre_technique": "T1041",
+    "mitre_tactic": "Exfiltration",
+    "ioc_matches": [
+      {
+        "type": "domain",
+        "value": "akamaicontainer.com",
+        "source": "CrowdStrike Falcon Intelligence"
+      },
+      {
+        "type": "domain",
+        "value": "azuredeploystore.com",
+        "source": "CrowdStrike Falcon Intelligence"
+      },
+      {
+        "type": "domain",
+        "value": "msstorageazure.com",
+        "source": "CrowdStrike Falcon Intelligence"
+      }
+    ],
+    "recommended_action": "Assess scope of data exposure. Review collected temp files (sysinfo.dat, cred_harvest.dat, ad_dump.dat, enum_results.dat) to determine what data was exfiltrated. Notify CISO and begin incident response procedures."
+  }
+]

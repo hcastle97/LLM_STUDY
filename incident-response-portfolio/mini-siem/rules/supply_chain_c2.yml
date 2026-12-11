@@ -1,0 +1,40 @@
+title: "Supply Chain C2 Communication"
+description: "Detects network connections to known command-and-control domains associated with the 3CX supply chain attack (T1071.001). Domains masquerade as legitimate cloud services."
+level: critical
+enabled: true
+tags:
+  - attack.command_and_control
+  - attack.t1071.001
+  - campaign.c0057
+  - supply_chain
+metadata:
+  author: "SecureTech SOC"
+  reference: "https://attack.mitre.org/techniques/T1071/001/"
+  scenario: "SCN-2023-3CX"
+  c2_domains:
+    - "akamaicontainer.com"
+    - "akamaitechcloudservices.com"
+    - "azuredeploystore.com"
+    - "azureonlinecloud.com"
+    - "azureonlinestorage.com"
+    - "dunamistrd.com"
+    - "glcloudservice.com"
+    - "journalide.org"
+    - "msedgepackageinfo.com"
+    - "msstorageazure.com"
+    - "msstorageboxes.com"
+    - "officeaddons.com"
+    - "officestoragebox.com"
+    - "pbxcloudeservices.com"
+    - "pbxphonenetwork.com"
+    - "pbxsources.com"
+    - "qwepoi123098.com"
+    - "sbmsa.wiki"
+    - "sourceslabs.com"
+    - "visualstudiofactory.com"
+    - "zacharryblogs.com"
+detection:
+  event_type: network_connection
+  group_by: source_ip
+  threshold: 1
+  window_seconds: 3600

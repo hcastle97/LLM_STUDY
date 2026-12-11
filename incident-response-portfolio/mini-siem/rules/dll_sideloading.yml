@@ -1,0 +1,22 @@
+title: "DLL Side-Loading Detection"
+description: "Detects potential DLL side-loading attack where a legitimate application loads a suspicious DLL. Associated with supply chain attacks like 3CX (T1574.002)."
+level: critical
+enabled: true
+tags:
+  - attack.persistence
+  - attack.defense_evasion
+  - attack.t1574.002
+  - campaign.c0057
+  - supply_chain
+metadata:
+  author: "SecureTech SOC"
+  reference: "https://attack.mitre.org/techniques/T1574/002/"
+  scenario: "SCN-2023-3CX"
+  ioc_files:
+    - "ffmpeg.dll"
+    - "d3dcompiler_47.dll"
+detection:
+  event_type: process_start
+  group_by: hostname
+  threshold: 2
+  window_seconds: 60

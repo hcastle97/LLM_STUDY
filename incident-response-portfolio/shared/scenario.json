@@ -1,0 +1,93 @@
+{
+  "scenario": {
+    "id": "SCN-2023-3CX",
+    "name": "3CX Supply Chain Attack Simulation",
+    "version": "1.0",
+    "created": "2023-03-29",
+    "based_on": {
+      "incident": "3CX Supply Chain Attack",
+      "campaign_id": "C0057",
+      "year": 2023,
+      "cve": null,
+      "references": [
+        "https://www.crowdstrike.com/blog/crowdstrike-detects-and-prevents-active-intrusion-campaign-targeting-3cxdesktopapp-customers/",
+        "https://www.sentinelone.com/blog/smoothoperator-ongoing-campaign-trojanizes-3cx-software-in-software-supply-chain-attack/",
+        "https://www.mandiant.com/resources/blog/3cx-software-supply-chain-compromise",
+        "https://attack.mitre.org/campaigns/C0057/"
+      ]
+    }
+  },
+  "threat_actor": {
+    "name": "Lazarus Group",
+    "aliases": ["UNC4736", "LABYRINTH CHOLLIMA", "Hidden Cobra", "Zinc"],
+    "origin": "North Korea (DPRK)",
+    "affiliation": "Reconnaissance General Bureau (RGB)",
+    "motivation": "Financial gain, Espionage",
+    "sophistication": "Advanced"
+  },
+  "environment": {
+    "victim_org": {
+      "name": "SecureTech Corp",
+      "industry": "IT Security Solutions",
+      "employees": 200,
+      "domain": "securetech.local"
+    },
+    "network": {
+      "infected_host": {
+        "hostname": "DESKTOP-SEC042",
+        "ip": "172.16.10.42",
+        "os": "Windows 10 Enterprise 21H2",
+        "user": "j.kim",
+        "department": "Sales",
+        "installed_app": "3CXDesktopApp v18.12.416"
+      },
+      "domain_controller": {
+        "hostname": "DC-01",
+        "ip": "172.16.0.10",
+        "os": "Windows Server 2019"
+      },
+      "file_server": {
+        "hostname": "FILE-01",
+        "ip": "172.16.0.20",
+        "os": "Windows Server 2019"
+      },
+      "firewall": {
+        "hostname": "FW-01",
+        "ip": "10.0.0.1",
+        "type": "Palo Alto PA-820"
+      },
+      "siem": {
+        "hostname": "SIEM-01",
+        "ip": "172.16.0.50",
+        "type": "Splunk Enterprise"
+      }
+    }
+  },
+  "attack_chain": {
+    "initial_access": "Supply Chain Compromise (T1195.002) - Trojanized 3CXDesktopApp update",
+    "execution": "DLL Side-Loading (T1574.002) - ffmpeg.dll loaded by legitimate 3CXDesktopApp.exe",
+    "defense_evasion": [
+      "Code Signing (T1553.002) - Legitimately signed binary",
+      "Time Based Evasion (T1497.003) - 7-day sleep timer",
+      "Obfuscated Files (T1027) - Encrypted payload in d3dcompiler_47.dll"
+    ],
+    "command_and_control": [
+      "Web Protocols (T1071.001) - HTTPS to C2 domains",
+      "Asymmetric Cryptography (T1573.002) - Encrypted C2 channel"
+    ],
+    "collection": "Data from Local System (T1005) - Browser history, credentials",
+    "exfiltration": "Exfiltration Over C2 Channel (T1041)"
+  },
+  "mitre_attack": [
+    {"technique_id": "T1195.002", "name": "Supply Chain Compromise: Compromise Software Supply Chain", "tactic": "Initial Access"},
+    {"technique_id": "T1574.002", "name": "Hijack Execution Flow: DLL Side-Loading", "tactic": "Persistence, Defense Evasion"},
+    {"technique_id": "T1140", "name": "Deobfuscate/Decode Files or Information", "tactic": "Defense Evasion"},
+    {"technique_id": "T1573.002", "name": "Encrypted Channel: Asymmetric Cryptography", "tactic": "Command and Control"},
+    {"technique_id": "T1071.001", "name": "Application Layer Protocol: Web Protocols", "tactic": "Command and Control"},
+    {"technique_id": "T1497.003", "name": "Virtualization/Sandbox Evasion: Time Based Evasion", "tactic": "Defense Evasion"},
+    {"technique_id": "T1027", "name": "Obfuscated Files or Information", "tactic": "Defense Evasion"},
+    {"technique_id": "T1553.002", "name": "Subvert Trust Controls: Code Signing", "tactic": "Defense Evasion"},
+    {"technique_id": "T1005", "name": "Data from Local System", "tactic": "Collection"},
+    {"technique_id": "T1041", "name": "Exfiltration Over C2 Channel", "tactic": "Exfiltration"}
+  ]
+}

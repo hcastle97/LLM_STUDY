@@ -3,6 +3,7 @@
 import unittest
 from log_analyzer.parsers import (
     SyslogParser, ApacheParser, NginxParser, IptablesParser, AuthLogParser,
+    SysmonParser, ProxyParser,
 )
 
 
@@ -148,6 +149,99 @@ class TestAuthLogParser(unittest.TestCase):
         entries = self.parser.parse(lines)
         self.assertEqual(len(entries), 1)
         self.assertEqual(entries[0].extra["auth_type"], "failed")
+
+
+class TestSysmonParser(unittest.TestCase):
+    def setUp(self):
+        self.parser = SysmonParser()
+
+    def test_parse_event_id_1(self):
+        lines = [
+            '[2023-03-29T09:00:00.000+09:00] EventID=1 Computer=DESKTOP-SEC042 Process=C:\\Program_Files\\3CXDesktopApp\\3CXDesktopApp.exe ParentProcess=C:\\Windows\\explorer.exe User=SECURETECH\\j.kim CommandLine="3CXDesktopApp.exe"',
+        ]
+        entries = self.parser.parse(lines)
+        self.assertEqual(len(entries), 1)
+        e = entries[0]
+        self.assertEqual(e.log_type, "sysmon")
+        self.assertEqual(e.extra["event_id"], 1)
+        self.assertEqual(e.extra["computer"], "DESKTOP-SEC042")
+        self.assertIn("Process Create", e.message)
+        self.assertEqual(e.severity, "info")
+
+    def test_parse_event_id_3(self):
+        lines = [
+            "[2023-03-29T09:05:00.000+09:00] EventID=3 Computer=DESKTOP-SEC042 Process=3CXDesktopApp.exe DestinationIp=185.169.0.100 DestinationPort=443 Protocol=tcp",
+        ]
+        entries = self.parser.parse(lines)
+        self.assertEqual(len(entries), 1)
+        e = entries[0]
+        self.assertEqual(e.source_ip, "185.169.0.100")
+        self.assertIn("Network Connection", e.message)
+        self.assertEqual(e.severity, "warning")
+
+    def test_parse_event_id_7(self):
+        lines = [
+            "[2023-03-29T09:00:01.000+09:00] EventID=7 Computer=DESKTOP-SEC042 ImageLoaded=C:\\Windows\\System32\\ffmpeg.dll Process=3CXDesktopApp.exe Signed=true",
+        ]
+        entries = self.parser.parse(lines)
+        self.assertEqual(len(entries), 1)
+        self.assertIn("Image Loaded", entries[0].message)
+        self.assertIn("ffmpeg.dll", entries[0].message)
+
+    def test_parse_event_id_22(self):
+        lines = [
+            "[2023-03-29T09:04:00.000+09:00] EventID=22 Computer=DESKTOP-SEC042 QueryName=raw.githubusercontent.com QueryResults=185.199.108.133 Process=3CXDesktopApp.exe",
+        ]
+        entries = self.parser.parse(lines)
+        self.assertEqual(len(entries), 1)
+        self.assertIn("DNS Query", entries[0].message)
+        self.assertEqual(entries[0].extra["QueryName"], "raw.githubusercontent.com")
+
+    def test_skip_empty_lines(self):
+        lines = ["", "  ", "[2023-03-29T09:00:00.000+09:00] EventID=1 Computer=HOST Process=test.exe User=admin"]
+        entries = self.parser.parse(lines)
+        self.assertEqual(len(entries), 1)
+
+
+class TestProxyParser(unittest.TestCase):
+    def setUp(self):
+        self.parser = ProxyParser()
+
+    def test_parse_200(self):
+        lines = [
+            "1680055500.000      5 172.16.10.42 TCP_MISS/200 15234 GET https://www.example.com/page - DIRECT/93.184.216.34 text/html",
+        ]
+        entries = self.parser.parse(lines)
+        self.assertEqual(len(entries), 1)
+        e = entries[0]
+        self.assertEqual(e.log_type, "proxy")
+        self.assertEqual(e.source_ip, "172.16.10.42")
+        self.assertEqual(e.extra["method"], "GET")
+        self.assertEqual(e.extra["url"], "https://www.example.com/page")
+        self.assertEqual(e.extra["status"], 200)
+        self.assertEqual(e.severity, "info")
+
+    def test_parse_403(self):
+        lines = [
+            "1680055600.000     10 172.16.10.42 TCP_DENIED/403 500 GET https://blocked.example.com/ - NONE/- text/html",
+        ]
+        entries = self.parser.parse(lines)
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0].extra["status"], 403)
+        self.assertEqual(entries[0].severity, "warning")
+
+    def test_skip_empty_lines(self):
+        lines = ["", "  ", "1680055500.000      1 10.0.0.1 TCP_HIT/200 1024 GET http://test.com/ - DIRECT/10.0.0.2 text/html"]
+        entries = self.parser.parse(lines)
+        self.assertEqual(len(entries), 1)
+
+    def test_parse_multiple(self):
+        lines = [
+            "1680055500.000      1 10.0.0.1 TCP_HIT/200 1024 GET http://a.com/ - DIRECT/1.1.1.1 text/html",
+            "1680055501.000      2 10.0.0.2 TCP_MISS/301 512 GET http://b.com/ - DIRECT/2.2.2.2 text/html",
+        ]
+        entries = self.parser.parse(lines)
+        self.assertEqual(len(entries), 2)
 
 
 if __name__ == "__main__":

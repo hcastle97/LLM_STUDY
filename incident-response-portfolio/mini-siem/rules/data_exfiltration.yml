@@ -1,0 +1,18 @@
+title: "Data Exfiltration over C2 Channel"
+description: "Detects large volume data transfers to external hosts, potentially indicating data exfiltration over C2 channels (T1041). Monitors for sustained outbound connections with significant data transfer."
+level: critical
+enabled: true
+tags:
+  - attack.exfiltration
+  - attack.t1041
+  - campaign.c0057
+  - supply_chain
+metadata:
+  author: "SecureTech SOC"
+  reference: "https://attack.mitre.org/techniques/T1041/"
+  scenario: "SCN-2023-3CX"
+detection:
+  event_type: network_connection
+  group_by: source_ip
+  threshold: 3
+  window_seconds: 1800

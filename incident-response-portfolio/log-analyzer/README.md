@@ -11,6 +11,8 @@ Python 기반 보안 로그 분석 도구. 다양한 로그 형식을 파싱하�
 | Apache/Nginx | 웹 서버 액세스 로그 (Combined Log Format) |
 | iptables | 방화벽 로그 (UFW/iptables DROP/REJECT/ACCEPT) |
 | auth.log | SSH 인증 로그 (성공/실패/잘못된 사용자) |
+| Sysmon | Windows Sysmon 이벤트 로그 (프로세스 생성, 네트워크 연결, DLL 로드, DNS 쿼리 등) |
+| Proxy (Squid) | 프록시 액세스 로그 (HTTP/HTTPS 요청, 차단, 캐시 상태) |
 
 ### 이상 탐지
 - **Brute Force** — 동일 IP에서 반복된 로그인 실패 (임계값 조정 가능)
@@ -72,6 +74,33 @@ python -m log_analyzer samples/iptables.log --port-scan-threshold 20
 # DDoS: 30초 내 50건 이상 요청 시 알림
 python -m log_analyzer samples/access.log --ddos-threshold 50 --ddos-window 30
 ```
+
+## 3CX 공급망 공격 시나리오
+
+`shared/` 디렉토리의 통합 시나리오 로그를 분석할 수 있습니다. 이 시나리오는 2023년 실제 3CX Supply Chain Attack (MITRE C0057)을 기반으로 합니다.
+
+```bash
+# Sysmon 로그 분석 (DLL 사이드로딩, C2 연결, 프로세스 행위)
+python -m log_analyzer ../shared/logs/sysmon.log -t sysmon
+
+# 프록시 로그 분석 (C2 HTTPS 통신, GitHub ICO 다운로드)
+python -m log_analyzer ../shared/logs/proxy.log -t proxy
+
+# 방화벽 로그 분석
+python -m log_analyzer ../shared/logs/firewall.log -t iptables
+
+# 전체 로그 통합 분석
+python -m log_analyzer ../shared/logs/sysmon.log ../shared/logs/proxy.log ../shared/logs/firewall.log
+
+# JSON 리포트로 출력
+python -m log_analyzer ../shared/logs/sysmon.log ../shared/logs/proxy.log -f json -o 3cx_report.json
+```
+
+### 주요 탐지 포인트
+- **DLL 사이드로딩**: 3CXDesktopApp.exe가 트로이화된 ffmpeg.dll 로드 (Sysmon EventID 7)
+- **C2 통신**: akamaicontainer.com, azuredeploystore.com 등 알려진 C2 도메인 접속 (Sysmon EventID 3, 22)
+- **GitHub ICO 다운로드**: raw.githubusercontent.com/IconStorages 경로 접근 (프록시 로그)
+- **데이터 유출**: C2 채널을 통한 HTTPS 암호화 전송 (프록시 로그)
 
 ## 테스트
 

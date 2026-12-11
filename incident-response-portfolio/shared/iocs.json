@@ -1,0 +1,91 @@
+{
+  "scenario_id": "SCN-2023-3CX",
+  "campaign_id": "C0057",
+  "last_updated": "2023-04-20",
+  "file_indicators": [
+    {
+      "filename": "ffmpeg.dll",
+      "description": "Trojanized FFmpeg DLL (DLL side-loading)",
+      "hashes": {
+        "sha256": "7986bbaee8940da11ce089383521ab420c443ab7b15ed42aed91fd31ce833896",
+        "md5": "74bc2d0b6680faa1a5a76b27e5479cbc"
+      },
+      "mitre": ["T1574.002"]
+    },
+    {
+      "filename": "d3dcompiler_47.dll",
+      "description": "Encrypted payload with FEEDFACE marker",
+      "hashes": {
+        "sha256": "11be1803e2e307b647a8a7e02d128335c448ff741bf06bf52b332e0bbf423b03",
+        "md5": "82187ad3f0c6c225e2fba0c867280cc9"
+      },
+      "mitre": ["T1027", "T1140"]
+    },
+    {
+      "filename": "3CXDesktopApp-18.12.407.msi",
+      "description": "Trojanized 3CX installer (version 18.12.407)",
+      "hashes": {
+        "sha256": "aa124a4b4df12b34e74ee7f6c683b2ebec4ce9a8edcf9be345823b4fdcded281"
+      },
+      "mitre": ["T1195.002"]
+    },
+    {
+      "filename": "3CXDesktopApp-18.12.416.msi",
+      "description": "Trojanized 3CX installer (version 18.12.416)",
+      "hashes": {
+        "sha256": "59e1edf4d82fae4978e97512b0331b7eb21dd4b838b850ba46794d9c7a2c0983"
+      },
+      "mitre": ["T1195.002"]
+    }
+  ],
+  "network_indicators": {
+    "c2_domains": [
+      {"domain": "akamaicontainer.com", "category": "C2", "masquerade": "Akamai CDN"},
+      {"domain": "akamaitechcloudservices.com", "category": "C2", "masquerade": "Akamai Cloud"},
+      {"domain": "azuredeploystore.com", "category": "C2", "masquerade": "Azure"},
+      {"domain": "azureonlinecloud.com", "category": "C2", "masquerade": "Azure"},
+      {"domain": "azureonlinestorage.com", "category": "C2", "masquerade": "Azure"},
+      {"domain": "dunamistrd.com", "category": "C2", "masquerade": "Generic"},
+      {"domain": "glcloudservice.com", "category": "C2", "masquerade": "Google Cloud"},
+      {"domain": "journalide.org", "category": "C2", "masquerade": "IDE/Developer"},
+      {"domain": "msedgepackageinfo.com", "category": "C2", "masquerade": "Microsoft Edge"},
+      {"domain": "msstorageazure.com", "category": "C2", "masquerade": "Azure Storage"},
+      {"domain": "msstorageboxes.com", "category": "C2", "masquerade": "Microsoft Storage"},
+      {"domain": "officeaddons.com", "category": "C2", "masquerade": "Microsoft Office"},
+      {"domain": "officestoragebox.com", "category": "C2", "masquerade": "Microsoft Office"},
+      {"domain": "pbxcloudeservices.com", "category": "C2", "masquerade": "PBX/VoIP"},
+      {"domain": "pbxphonenetwork.com", "category": "C2", "masquerade": "PBX/VoIP"},
+      {"domain": "pbxsources.com", "category": "C2", "masquerade": "PBX/VoIP"},
+      {"domain": "qwepoi123098.com", "category": "C2", "masquerade": "Random"},
+      {"domain": "sbmsa.wiki", "category": "C2", "masquerade": "Wiki"},
+      {"domain": "sourceslabs.com", "category": "C2", "masquerade": "Developer"},
+      {"domain": "visualstudiofactory.com", "category": "C2", "masquerade": "Visual Studio"},
+      {"domain": "zacharryblogs.com", "category": "C2", "masquerade": "Blog"}
+    ],
+    "urls": [
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon0.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon1.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon2.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon3.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon4.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon5.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon6.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon7.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon8.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon9.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon10.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon11.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon12.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon13.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon14.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"},
+      {"url": "raw.githubusercontent.com/IconStorages/images/main/icon15.ico", "description": "GitHub-hosted ICO file containing encoded C2 address"}
+    ]
+  },
+  "behavioral_indicators": [
+    {"description": "3CXDesktopApp.exe loading non-standard ffmpeg.dll from application directory", "mitre": "T1574.002"},
+    {"description": "7-day delay between installation and C2 communication", "mitre": "T1497.003"},
+    {"description": "HTTPS connections to newly registered domains mimicking cloud services", "mitre": "T1071.001"},
+    {"description": "ICO file download from GitHub raw content URL", "mitre": "T1140"},
+    {"description": "d3dcompiler_47.dll containing FEEDFACE magic bytes marker", "mitre": "T1027"}
+  ]
+}

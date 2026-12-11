@@ -1,0 +1,54 @@
+{
+  "organization": "SecureTech Corp",
+  "topology_version": "1.0",
+  "subnets": [
+    {
+      "name": "Server VLAN",
+      "cidr": "172.16.0.0/24",
+      "vlan_id": 10,
+      "description": "Internal server network",
+      "hosts": [
+        {"hostname": "DC-01", "ip": "172.16.0.10", "role": "Active Directory Domain Controller", "os": "Windows Server 2019", "services": ["DNS", "LDAP", "Kerberos"]},
+        {"hostname": "FILE-01", "ip": "172.16.0.20", "role": "File Server", "os": "Windows Server 2019", "services": ["SMB", "NFS"]},
+        {"hostname": "MAIL-01", "ip": "172.16.0.30", "role": "Mail Server", "os": "Linux (Ubuntu 20.04)", "services": ["SMTP", "IMAP"]},
+        {"hostname": "WEB-01", "ip": "172.16.0.40", "role": "Internal Web Server", "os": "Linux (CentOS 8)", "services": ["HTTP", "HTTPS"]},
+        {"hostname": "SIEM-01", "ip": "172.16.0.50", "role": "SIEM Server", "os": "Linux (CentOS 8)", "services": ["Splunk"]}
+      ]
+    },
+    {
+      "name": "Workstation VLAN",
+      "cidr": "172.16.10.0/24",
+      "vlan_id": 20,
+      "description": "Employee workstations",
+      "hosts": [
+        {"hostname": "DESKTOP-SEC042", "ip": "172.16.10.42", "role": "Workstation (Infected)", "os": "Windows 10 Enterprise", "user": "j.kim", "department": "Sales"},
+        {"hostname": "DESKTOP-SEC015", "ip": "172.16.10.15", "role": "Workstation", "os": "Windows 10 Enterprise", "user": "s.park", "department": "Engineering"},
+        {"hostname": "DESKTOP-SEC078", "ip": "172.16.10.78", "role": "Workstation", "os": "Windows 10 Enterprise", "user": "m.lee", "department": "HR"}
+      ]
+    },
+    {
+      "name": "DMZ",
+      "cidr": "10.0.1.0/24",
+      "vlan_id": 30,
+      "description": "Demilitarized zone for public-facing services",
+      "hosts": [
+        {"hostname": "PROXY-01", "ip": "10.0.1.10", "role": "Forward Proxy (Squid)", "os": "Linux (Ubuntu 20.04)", "services": ["HTTP Proxy"]},
+        {"hostname": "VPN-01", "ip": "10.0.1.20", "role": "VPN Gateway", "os": "Linux", "services": ["OpenVPN"]}
+      ]
+    }
+  ],
+  "security_devices": [
+    {"hostname": "FW-01", "ip": "10.0.0.1", "type": "Firewall", "model": "Palo Alto PA-820", "interfaces": ["172.16.0.1 (Server VLAN)", "172.16.10.1 (Workstation VLAN)", "10.0.1.1 (DMZ)", "203.0.113.1 (WAN)"]},
+    {"hostname": "IDS-01", "ip": "172.16.0.60", "type": "IDS/IPS", "model": "Suricata"},
+    {"hostname": "EDR", "type": "Endpoint Detection", "model": "CrowdStrike Falcon", "coverage": "All workstations and servers"}
+  ],
+  "external_gateway": {
+    "wan_ip": "203.0.113.1",
+    "isp": "KT Corp",
+    "bandwidth": "1 Gbps"
+  },
+  "dns": {
+    "internal": "172.16.0.10 (DC-01)",
+    "external": ["8.8.8.8", "8.8.4.4"]
+  }
+}

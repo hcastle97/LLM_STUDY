@@ -1,0 +1,18 @@
+title: "Sleep Timer Activation Pattern"
+description: "Detects pattern of dormant process suddenly initiating network activity, characteristic of time-based evasion techniques (T1497.003). The 3CX malware used a 7-day sleep timer before activation."
+level: high
+enabled: true
+tags:
+  - attack.defense_evasion
+  - attack.t1497.003
+  - campaign.c0057
+  - supply_chain
+metadata:
+  author: "SecureTech SOC"
+  reference: "https://attack.mitre.org/techniques/T1497/003/"
+  scenario: "SCN-2023-3CX"
+detection:
+  event_type: network_connection
+  group_by: hostname
+  threshold: 5
+  window_seconds: 120
