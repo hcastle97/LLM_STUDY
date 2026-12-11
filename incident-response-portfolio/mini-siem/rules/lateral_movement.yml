@@ -1,0 +1,12 @@
+title: "Lateral Movement - Multiple Host Login"
+description: "Successful authentication to multiple hosts from the same user in a short period"
+level: critical
+enabled: true
+tags:
+  - attack.lateral_movement
+  - attack.t1021
+detection:
+  event_type: auth_success
+  group_by: username
+  threshold: 5
+  window_seconds: 300

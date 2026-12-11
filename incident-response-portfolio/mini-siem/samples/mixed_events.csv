@@ -1,0 +1,13 @@
+timestamp,source_ip,dest_ip,event_type,username,message
+2026-12-10T14:00:00,10.0.0.100,,auth_success,svc_deploy,Successful login to build server
+2026-12-10T14:01:00,10.0.0.100,,auth_success,svc_deploy,Successful login to staging server
+2026-12-10T14:02:00,10.0.0.100,,auth_success,svc_deploy,Successful login to prod-web-01
+2026-12-10T14:03:00,10.0.0.100,,auth_success,svc_deploy,Successful login to prod-web-02
+2026-12-10T14:04:00,10.0.0.100,,auth_success,svc_deploy,Successful login to prod-db-01
+2026-12-10T14:05:00,10.0.0.100,,auth_success,svc_deploy,Successful login to prod-db-02
+2026-12-10T14:10:00,192.168.1.50,,auth_failure,admin,Failed password attempt on VPN
+2026-12-10T14:10:30,192.168.1.50,,auth_failure,admin,Failed password attempt on VPN
+2026-12-10T14:11:00,192.168.1.50,,auth_failure,admin,Failed password attempt on VPN
+2026-12-10T14:15:00,172.16.0.20,10.0.0.5,network_connection,,Outbound connection to external host
+2026-12-10T14:20:00,172.16.0.20,,process_start,www-data,Process started: /bin/sh -c whoami
+2026-12-10T14:20:05,172.16.0.20,,file_access,www-data,Read access: /etc/shadow

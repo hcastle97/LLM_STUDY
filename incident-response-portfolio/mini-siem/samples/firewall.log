@@ -1,0 +1,16 @@
+Dec 10 15:00:01 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49001 dport=22 proto=tcp
+Dec 10 15:00:02 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49002 dport=23 proto=tcp
+Dec 10 15:00:03 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49003 dport=25 proto=tcp
+Dec 10 15:00:04 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49004 dport=80 proto=tcp
+Dec 10 15:00:05 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49005 dport=443 proto=tcp
+Dec 10 15:00:06 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49006 dport=3306 proto=tcp
+Dec 10 15:00:07 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49007 dport=5432 proto=tcp
+Dec 10 15:00:08 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49008 dport=6379 proto=tcp
+Dec 10 15:00:09 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49009 dport=8080 proto=tcp
+Dec 10 15:00:10 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49010 dport=8443 proto=tcp
+Dec 10 15:00:11 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49011 dport=9090 proto=tcp
+Dec 10 15:00:12 fw01 iptables[1000]: action=deny src=198.51.100.23 dst=10.0.0.5 sport=49012 dport=27017 proto=tcp
+Dec 10 15:01:00 fw01 iptables[1000]: action=allow src=10.0.0.10 dst=10.0.0.5 sport=50001 dport=22 proto=tcp
+Dec 10 15:01:01 fw01 iptables[1000]: action=allow src=172.16.0.5 dst=10.0.0.5 sport=50002 dport=443 proto=tcp
+Dec 10 15:02:00 fw01 iptables[1000]: action=deny src=198.51.100.50 dst=10.0.0.5 sport=51001 dport=445 proto=tcp
+Dec 10 15:02:01 fw01 iptables[1000]: action=deny src=198.51.100.50 dst=10.0.0.5 sport=51002 dport=139 proto=tcp

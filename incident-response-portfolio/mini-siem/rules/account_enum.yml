@@ -1,0 +1,12 @@
+title: "Account Enumeration"
+description: "Failed login attempts targeting multiple different usernames from the same IP"
+level: medium
+enabled: true
+tags:
+  - attack.credential_access
+  - attack.t1110.001
+detection:
+  event_type: auth_failure
+  group_by: source_ip
+  threshold: 8
+  window_seconds: 600

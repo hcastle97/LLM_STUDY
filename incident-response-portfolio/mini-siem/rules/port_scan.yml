@@ -1,0 +1,12 @@
+title: "Port Scan Detection"
+description: "Multiple firewall deny events from the same source IP targeting different ports"
+level: medium
+enabled: true
+tags:
+  - attack.discovery
+  - attack.t1046
+detection:
+  event_type: firewall_deny
+  group_by: source_ip
+  threshold: 10
+  window_seconds: 60
