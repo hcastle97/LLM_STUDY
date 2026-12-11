@@ -1,0 +1,278 @@
+id: supply_chain_attack
+name: 공급망 공격 대응
+category: supply_chain_attack
+severity: critical
+description: >
+  소프트웨어 공급망을 통한 악성코드 배포 공격 대응 플레이북.
+  정상 소프트웨어 업데이트 채널을 통해 배포된 백도어/말웨어를 탐지하고,
+  감염 범위를 파악하여 격리, 제거, 복구하는 절차를 정의합니다.
+  (참조: 3CX 공급망 공격, MITRE ATT&CK C0057)
+
+mitre_attack:
+  campaign: C0057
+  techniques:
+    - T1195.002  # Supply Chain Compromise: Compromise Software Supply Chain
+    - T1574.002  # Hijack Execution Flow: DLL Side-Loading
+    - T1573.002  # Encrypted Channel: Asymmetric Cryptography
+    - T1071.001  # Application Layer Protocol: Web Protocols
+    - T1140      # Deobfuscate/Decode Files or Information
+    - T1553.002  # Subvert Trust Controls: Code Signing
+    - T1082      # System Information Discovery
+    - T1033      # System Owner/User Discovery
+    - T1005      # Data from Local System
+
+steps:
+  # === Phase 1: Detection (탐지) ===
+  - name: EDR 알림 확인 및 초기 분류
+    phase: detection
+    description: >
+      EDR에서 발생한 알림을 확인하고 초기 분류를 수행합니다.
+      DLL 사이드로딩, 비정상 프로세스 행위, 의심스러운 네트워크 연결 등을 확인합니다.
+    mode: manual
+    role: SOC L1
+    commands:
+      - "# EDR 콘솔에서 알림 상세 확인"
+      - "# 프로세스 트리 확인: 정상 소프트웨어가 비정상 DLL을 로드하는지 확인"
+      - "# 알림 심각도 분류 및 에스컬레이션 판단"
+
+  - name: IOC 해시 TI 조회
+    phase: detection
+    description: >
+      탐지된 파일 해시(MD5/SHA256)를 위협 인텔리전스 소스에서 조회합니다.
+      VirusTotal, AlienVault OTX, 사내 TI 플랫폼 등에서 매칭 여부를 확인합니다.
+    mode: manual
+    role: TI팀
+    commands:
+      - "sha256sum {suspicious_dll}"
+      - "# TI 플랫폼에서 해시 조회"
+      - "# VirusTotal API 조회"
+      - "curl -s 'https://www.virustotal.com/api/v3/files/{hash}' -H 'x-apikey: {API_KEY}'"
+
+  # === Phase 2: Analysis (분석) ===
+  - name: DLL 사이드로딩 분석
+    phase: analysis
+    description: >
+      악성 DLL의 사이드로딩 메커니즘을 분석합니다.
+      정상 소프트웨어가 로드하는 DLL의 무결성을 검증하고,
+      암호화된 페이로드 추출 과정을 파악합니다.
+    mode: manual
+    role: DFIR팀
+    commands:
+      - "# 프로세스 메모리 덤프 수집"
+      - "# DLL 디지털 서명 검증"
+      - "sigcheck -a {dll_path}"
+      - "# 정적 분석: 임포트 테이블, 문자열 추출"
+      - "strings {suspicious_dll} | grep -i 'http\\|https\\|.com\\|.dll'"
+
+  - name: 감염 범위 파악 (전사 소프트웨어 배포 현황)
+    phase: analysis
+    description: >
+      감염된 소프트웨어가 설치된 전사 엔드포인트를 파악합니다.
+      SCCM/EDR을 통해 해당 소프트웨어 버전 및 설치 현황을 확인합니다.
+    mode: manual
+    role: 인프라팀
+    commands:
+      - "# SCCM/MDM에서 해당 소프트웨어 설치 현황 조회"
+      - "# EDR에서 해당 프로세스 실행 이력 검색"
+      - "# 감염 버전과 클린 버전 구분"
+      - "# 감염 대상 PC 목록 작성"
+
+  - name: C2 통신 로그 분석
+    phase: analysis
+    description: >
+      감염 PC에서 C2 서버로의 통신 로그를 분석합니다.
+      DNS 쿼리 로그, 프록시 로그, 방화벽 로그에서 C2 도메인/IP를 추출합니다.
+    mode: manual
+    role: SOC L2
+    commands:
+      - "# DNS 로그에서 C2 도메인 쿼리 검색"
+      - "grep -E 'akamaicontainer|azuredeploystore|msstorageazure|officestoragebox' /var/log/dns/query.log"
+      - "# 프록시 로그에서 C2 통신 확인"
+      - "# 방화벽 로그에서 C2 IP 연결 확인"
+      - "# PCAP 분석 (가능 시)"
+      - "tcpdump -r capture.pcap -n 'host {c2_ip}'"
+
+  - name: MITRE ATT&CK 매핑
+    phase: analysis
+    description: >
+      분석된 공격 기법을 MITRE ATT&CK 프레임워크에 매핑합니다.
+      공격 체인 전체를 TTP로 정리하고, 탐지 갭을 식별합니다.
+    mode: manual
+    role: TI팀
+    commands:
+      - "# ATT&CK Navigator에 기법 매핑"
+      - "# 공격 체인 도식화"
+      - "# 탐지 갭 분석"
+
+  # === Phase 3: Containment (격리/차단) ===
+  - name: 감염 PC 네트워크 격리 (NAC)
+    phase: containment
+    description: >
+      감염이 확인된 모든 PC를 네트워크에서 격리합니다.
+      NAC 정책을 통해 해당 MAC/IP의 네트워크 접근을 차단합니다.
+    mode: auto
+    role: 인프라팀
+    commands:
+      - "# NAC 정책: 감염 PC MAC 주소 격리 VLAN 이동"
+      - "iptables -A FORWARD -s {infected_ip} -j DROP"
+      - "iptables -A FORWARD -d {infected_ip} -j DROP"
+
+  - name: C2 도메인/IP 방화벽 차단
+    phase: containment
+    description: >
+      식별된 모든 C2 도메인과 IP를 방화벽 및 DNS에서 차단합니다.
+      프록시 서버의 차단 목록에도 추가합니다.
+    mode: auto
+    role: 인프라팀
+    commands:
+      - "# 방화벽 C2 도메인/IP 차단 룰 추가"
+      - "# DNS 싱크홀 설정"
+      - "# 프록시 블랙리스트 추가"
+      - "iptables -A OUTPUT -d {c2_ip} -j DROP"
+
+  - name: 감염 소프트웨어 강제 제거
+    phase: containment
+    description: >
+      감염된 소프트웨어를 전사적으로 강제 제거합니다.
+      SCCM/GPO를 통해 원격 제거 패키지를 배포합니다.
+    mode: auto
+    role: 인프라팀
+    commands:
+      - "# SCCM 강제 제거 패키지 배포"
+      - "# GPO를 통한 소프트웨어 제거 스크립트 배포"
+      - "# 제거 완료 확인"
+
+  # === Phase 4: Eradication (제거) ===
+  - name: 포렌식 이미지 수집
+    phase: eradication
+    description: >
+      감염 PC의 디스크 및 메모리 이미지를 포렌식 절차에 따라 수집합니다.
+      증거 무결성을 위한 해시값을 기록합니다.
+    mode: manual
+    role: DFIR팀
+    commands:
+      - "# 메모리 덤프 수집"
+      - "winpmem_mini_x64.exe memdump.raw"
+      - "# 디스크 이미지 수집"
+      - "FTK Imager를 통한 디스크 이미지 생성"
+      - "# 해시값 기록 (증거 무결성)"
+      - "sha256sum memdump.raw"
+
+  - name: 악성 DLL/페이로드 제거
+    phase: eradication
+    description: >
+      감염 PC에서 악성 DLL, 암호화된 페이로드, 레지스트리 항목 등을 제거합니다.
+    mode: manual
+    role: DFIR팀
+    commands:
+      - "# 악성 DLL 파일 삭제"
+      - "del /f {malicious_dll_path}"
+      - "# 관련 레지스트리 항목 제거"
+      - "# 스케줄된 작업 확인 및 제거"
+      - "schtasks /query /fo LIST /v"
+
+  - name: 자격증명 유출 확인 및 리셋
+    phase: eradication
+    description: >
+      감염 PC에서 브라우저 저장 비밀번호, 세션 토큰 등의 유출 여부를 확인합니다.
+      감염 PC 사용자 및 관련 계정의 비밀번호를 강제 리셋합니다.
+    mode: manual
+    role: 보안팀
+    commands:
+      - "# 브라우저 자격증명 저장소 접근 흔적 확인"
+      - "# 감염 PC 사용자 비밀번호 강제 리셋"
+      - "# MFA 토큰 재발급"
+      - "# 세션 토큰 무효화"
+
+  - name: AD 감사
+    phase: eradication
+    description: >
+      Active Directory 로그를 감사하여 비인가 접근, 권한 상승,
+      횡적 이동 흔적을 확인합니다.
+    mode: manual
+    role: 보안팀
+    commands:
+      - "# AD 이벤트 로그 분석 (4624, 4625, 4648, 4672, 4720)"
+      - "# 비인가 로그온 확인"
+      - "# 권한 변경 이력 확인"
+      - "# 서비스 계정 감사"
+
+  # === Phase 5: Recovery (복구) ===
+  - name: 클린 이미지 재설치
+    phase: recovery
+    description: >
+      감염 PC를 클린 이미지로 재설치합니다.
+      사전 검증된 골든 이미지를 사용합니다.
+    mode: manual
+    role: 인프라팀
+    commands:
+      - "# 골든 이미지로 OS 재설치"
+      - "# 필수 소프트웨어 설치 (감염 소프트웨어 제외)"
+      - "# 보안 패치 적용"
+      - "# 사용자 데이터 복원 (검증 후)"
+
+  - name: 대체 솔루션 배포
+    phase: recovery
+    description: >
+      감염된 소프트웨어를 대체할 솔루션을 선정하고 배포합니다.
+      또는 벤더에서 제공한 클린 버전으로 업데이트합니다.
+    mode: manual
+    role: 인프라팀
+    commands:
+      - "# 대체 솔루션 선정"
+      - "# 보안 검증 (무결성 확인)"
+      - "# 전사 배포"
+
+  - name: 모니터링 강화
+    phase: recovery
+    description: >
+      복구 후 추가 감염이나 재침투 시도를 탐지하기 위해 모니터링을 강화합니다.
+      EDR 정책 강화, 네트워크 모니터링 범위 확대 등을 적용합니다.
+    mode: manual
+    role: SOC L2
+    commands:
+      - "# EDR 탐지 정책 강화"
+      - "# 관련 IOC 기반 커스텀 탐지 룰 추가"
+      - "# 네트워크 트래픽 이상 모니터링 강화"
+      - "# 30일간 집중 모니터링 수행"
+
+  # === Phase 6: Post-Incident (사후 대응) ===
+  - name: 인시던트 리포트 작성
+    phase: post_incident
+    description: >
+      인시던트 전체 과정을 문서화합니다.
+      타임라인, 영향 범위, 대응 조치, 근본 원인 분석을 포함합니다.
+    mode: manual
+    role: DFIR팀
+    commands:
+      - "# 인시던트 타임라인 정리"
+      - "# 영향 범위 최종 확정"
+      - "# 대응 조치 요약"
+      - "# 근본 원인 분석 (Root Cause Analysis)"
+
+  - name: KISA 침해사고 신고
+    phase: post_incident
+    description: >
+      한국인터넷진흥원(KISA)에 침해사고를 신고합니다.
+      정보통신망법에 따른 의무 신고 절차를 이행합니다.
+    mode: manual
+    role: CISO
+    commands:
+      - "# KISA 침해사고 신고 (https://www.krcert.or.kr)"
+      - "# 신고 접수번호 기록"
+      - "# 관련 규제기관 보고 (필요 시)"
+
+  - name: 교훈 도출 및 보안 강화
+    phase: post_incident
+    description: >
+      인시던트를 통해 얻은 교훈을 도출하고,
+      공급망 보안 강화, 소프트웨어 무결성 검증 체계 구축 등
+      재발 방지 대책을 수립합니다.
+    mode: manual
+    role: CISO
+    commands:
+      - "# Lessons Learned 미팅 진행"
+      - "# 공급망 보안 정책 수립/강화"
+      - "# 소프트웨어 무결성 검증 체계 구축 (SCA, SBOM)"
+      - "# 서드파티 소프트웨어 보안 평가 프로세스 도입"
+      - "# EDR/SIEM 탐지 룰 업데이트"
