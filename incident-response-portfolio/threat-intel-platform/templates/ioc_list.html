@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}IOC List - Threat Intel Platform{% endblock %}
+{% block content %}
+<h1>IOC Search & List</h1>
+
+<form class="search-form" method="get" action="/iocs">
+    <div class="search-row">
+        <input type="text" name="q" placeholder="Search IOCs (value, description, tags)..." value="{{ query }}" class="search-input">
+        <select name="type" class="filter-select">
+            <option value="">All Types</option>
+            {% for t in ['ip', 'domain', 'md5', 'sha256', 'url', 'email'] %}
+            <option value="{{ t }}" {% if ioc_type == t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+        </select>
+        <select name="severity" class="filter-select">
+            <option value="">All Severities</option>
+            {% for s in ['critical', 'high', 'medium', 'low'] %}
+            <option value="{{ s }}" {% if severity == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+</form>
+
+<p class="result-count">{{ total }} IOC(s) found</p>
+
+{% if iocs %}
+<table class="ioc-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Type</th>
+            <th>Value</th>
+            <th>Severity</th>
+            <th>Confidence</th>
+            <th>Threat</th>
+            <th>Source</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for ioc in iocs %}
+        <tr>
+            <td>{{ ioc.id }}</td>
+            <td><span class="badge type-{{ ioc.type }}">{{ ioc.type }}</span></td>
+            <td class="value-cell"><a href="/iocs/{{ ioc.id }}">{{ ioc.value[:55] }}{% if ioc.value|length > 55 %}...{% endif %}</a></td>
+            <td><span class="badge severity-{{ ioc.severity }}">{{ ioc.severity }}</span></td>
+            <td>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" style="width:{{ ioc.confidence }}%"></div>
+                    <span>{{ ioc.confidence }}%</span>
+                </div>
+            </td>
+            <td>{{ ioc.threat_type }}</td>
+            <td>{{ ioc.source }}</td>
+            <td>
+                <form method="post" action="/iocs/{{ ioc.id }}/delete" style="display:inline">
+                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Deactivate this IOC?')">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if total > per_page %}
+<div class="pagination">
+    {% if page > 1 %}
+    <a href="?q={{ query }}&type={{ ioc_type }}&severity={{ severity }}&page={{ page - 1 }}" class="btn">&laquo; Prev</a>
+    {% endif %}
+    <span>Page {{ page }} of {{ ((total - 1) // per_page) + 1 }}</span>
+    {% if page * per_page < total %}
+    <a href="?q={{ query }}&type={{ ioc_type }}&severity={{ severity }}&page={{ page + 1 }}" class="btn">Next &raquo;</a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<p class="empty-state">No IOCs match your criteria.</p>
+{% endif %}
+{% endblock %}

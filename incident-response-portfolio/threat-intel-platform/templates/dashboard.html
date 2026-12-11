@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Threat Intel Platform{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<div class="stats-grid">
+    <div class="stat-card total">
+        <div class="stat-number">{{ stats.total }}</div>
+        <div class="stat-label">Total Active IOCs</div>
+    </div>
+    <div class="stat-card critical">
+        <div class="stat-number">{{ stats.by_severity.get('critical', 0) }}</div>
+        <div class="stat-label">Critical</div>
+    </div>
+    <div class="stat-card high">
+        <div class="stat-number">{{ stats.by_severity.get('high', 0) }}</div>
+        <div class="stat-label">High</div>
+    </div>
+    <div class="stat-card medium">
+        <div class="stat-number">{{ stats.by_severity.get('medium', 0) }}</div>
+        <div class="stat-label">Medium</div>
+    </div>
+</div>
+
+<div class="dashboard-row">
+    <div class="chart-card">
+        <h2>IOC Type Distribution</h2>
+        <div class="bar-chart">
+            {% for type_name, count in stats.by_type.items() %}
+            <div class="bar-row">
+                <span class="bar-label">{{ type_name }}</span>
+                <div class="bar-container">
+                    <div class="bar type-{{ type_name }}" style="width: {{ (count / stats.total * 100) if stats.total else 0 }}%">
+                        {{ count }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="chart-card">
+        <h2>Source Distribution</h2>
+        <div class="bar-chart">
+            {% for source, count in stats.by_source.items() %}
+            <div class="bar-row">
+                <span class="bar-label">{{ source }}</span>
+                <div class="bar-container">
+                    <div class="bar source-bar" style="width: {{ (count / stats.total * 100) if stats.total else 0 }}%">
+                        {{ count }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="chart-card">
+    <h2>Recent IOCs</h2>
+    {% if stats.recent %}
+    <table class="ioc-table">
+        <thead>
+            <tr>
+                <th>Type</th>
+                <th>Value</th>
+                <th>Severity</th>
+                <th>Threat</th>
+                <th>Source</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ioc in stats.recent %}
+            <tr>
+                <td><span class="badge type-{{ ioc.type }}">{{ ioc.type }}</span></td>
+                <td><a href="/iocs/{{ ioc.id }}">{{ ioc.value[:60] }}{% if ioc.value|length > 60 %}...{% endif %}</a></td>
+                <td><span class="badge severity-{{ ioc.severity }}">{{ ioc.severity }}</span></td>
+                <td>{{ ioc.threat_type }}</td>
+                <td>{{ ioc.source }}</td>
+                <td>{{ ioc.created_at[:10] }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="empty-state">No IOCs yet.
+        <form method="post" action="/init-sample" style="display:inline">
+            <button type="submit" class="btn btn-primary">Load Sample Data</button>
+        </form>
+    </p>
+    {% endif %}
+</div>
+{% endblock %}

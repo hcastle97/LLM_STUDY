@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}IOC #{{ ioc.id }} - Threat Intel Platform{% endblock %}
+{% block content %}
+<div class="detail-header">
+    <h1>IOC Detail: {{ ioc.value[:60] }}</h1>
+    <div class="detail-actions">
+        <a href="/iocs" class="btn">Back to List</a>
+        <form method="post" action="/iocs/{{ ioc.id }}/delete" style="display:inline">
+            <button type="submit" class="btn btn-danger" onclick="return confirm('Deactivate this IOC?')">Deactivate</button>
+        </form>
+    </div>
+</div>
+
+<div class="detail-grid">
+    <div class="detail-card">
+        <h2>Basic Information</h2>
+        <dl class="detail-list">
+            <dt>ID</dt><dd>{{ ioc.id }}</dd>
+            <dt>Type</dt><dd><span class="badge type-{{ ioc.type }}">{{ ioc.type }}</span></dd>
+            <dt>Value</dt><dd class="mono">{{ ioc.value }}</dd>
+            <dt>Status</dt><dd><span class="badge {% if ioc.is_active %}severity-high{% else %}severity-low{% endif %}">{{ 'Active' if ioc.is_active else 'Inactive' }}</span></dd>
+        </dl>
+    </div>
+
+    <div class="detail-card">
+        <h2>Threat Assessment</h2>
+        <dl class="detail-list">
+            <dt>Severity</dt><dd><span class="badge severity-{{ ioc.severity }}">{{ ioc.severity }}</span></dd>
+            <dt>Threat Type</dt><dd>{{ ioc.threat_type }}</dd>
+            <dt>Confidence</dt>
+            <dd>
+                <div class="confidence-bar large">
+                    <div class="confidence-fill" style="width:{{ ioc.confidence }}%"></div>
+                    <span>{{ ioc.confidence }}%</span>
+                </div>
+            </dd>
+        </dl>
+    </div>
+
+    <div class="detail-card">
+        <h2>Source & Tags</h2>
+        <dl class="detail-list">
+            <dt>Source</dt><dd>{{ ioc.source }}</dd>
+            <dt>Tags</dt>
+            <dd>
+                {% if ioc.tags %}
+                {% for tag in ioc.tags.split(',') %}
+                <span class="tag">{{ tag.strip() }}</span>
+                {% endfor %}
+                {% else %}
+                <span class="text-muted">No tags</span>
+                {% endif %}
+            </dd>
+            <dt>Description</dt><dd>{{ ioc.description or 'N/A' }}</dd>
+        </dl>
+    </div>
+
+    <div class="detail-card">
+        <h2>Timeline</h2>
+        <dl class="detail-list">
+            <dt>First Seen</dt><dd>{{ ioc.first_seen }}</dd>
+            <dt>Last Seen</dt><dd>{{ ioc.last_seen }}</dd>
+            <dt>Created</dt><dd>{{ ioc.created_at }}</dd>
+            <dt>Updated</dt><dd>{{ ioc.updated_at }}</dd>
+        </dl>
+    </div>
+</div>
+{% endblock %}

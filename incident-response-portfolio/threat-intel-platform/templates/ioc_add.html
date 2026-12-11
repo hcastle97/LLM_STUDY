@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Add IOC - Threat Intel Platform{% endblock %}
+{% block content %}
+<h1>Add New IOC</h1>
+
+<form method="post" class="ioc-form">
+    <div class="form-grid">
+        <div class="form-group">
+            <label for="type">IOC Type *</label>
+            <select name="type" id="type" required>
+                <option value="ip">IP Address</option>
+                <option value="domain">Domain</option>
+                <option value="md5">MD5 Hash</option>
+                <option value="sha256">SHA256 Hash</option>
+                <option value="url">URL</option>
+                <option value="email">Email</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="value">IOC Value *</label>
+            <input type="text" name="value" id="value" required placeholder="e.g., 192.168.1.1 or malware.example.com">
+        </div>
+
+        <div class="form-group">
+            <label for="threat_type">Threat Type</label>
+            <select name="threat_type" id="threat_type">
+                <option value="unknown">Unknown</option>
+                <option value="malware">Malware</option>
+                <option value="phishing">Phishing</option>
+                <option value="c2">C2 (Command & Control)</option>
+                <option value="ransomware">Ransomware</option>
+                <option value="botnet">Botnet</option>
+                <option value="apt">APT</option>
+                <option value="spam">Spam</option>
+                <option value="scanner">Scanner</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="severity">Severity</label>
+            <select name="severity" id="severity">
+                <option value="low">Low</option>
+                <option value="medium" selected>Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="confidence">Confidence (0-100)</label>
+            <input type="number" name="confidence" id="confidence" min="0" max="100" value="50">
+        </div>
+
+        <div class="form-group">
+            <label for="source">Source</label>
+            <input type="text" name="source" id="source" value="manual" placeholder="e.g., virustotal, internal">
+        </div>
+
+        <div class="form-group full-width">
+            <label for="tags">Tags (comma separated)</label>
+            <input type="text" name="tags" id="tags" placeholder="e.g., malware, banking, trojan">
+        </div>
+
+        <div class="form-group full-width">
+            <label for="description">Description</label>
+            <textarea name="description" id="description" rows="3" placeholder="Describe this IOC..."></textarea>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Add IOC</button>
+        <a href="/iocs" class="btn">Cancel</a>
+    </div>
+</form>
+{% endblock %}

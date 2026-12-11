@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Export - Threat Intel Platform{% endblock %}
+{% block content %}
+<h1>Export IOCs (STIX 2.1)</h1>
+
+<div class="export-card">
+    <p>Export active IOCs as a STIX 2.1 JSON bundle. You can filter by type and severity before exporting.</p>
+
+    <form method="get" action="/export/stix" class="export-form">
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="type">Filter by Type</label>
+                <select name="type" id="type">
+                    <option value="">All Types</option>
+                    <option value="ip">IP Address</option>
+                    <option value="domain">Domain</option>
+                    <option value="md5">MD5 Hash</option>
+                    <option value="sha256">SHA256 Hash</option>
+                    <option value="url">URL</option>
+                    <option value="email">Email</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="severity">Filter by Severity</label>
+                <select name="severity" id="severity">
+                    <option value="">All Severities</option>
+                    <option value="critical">Critical</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Download STIX Bundle</button>
+    </form>
+</div>
+
+<div class="export-card">
+    <h2>API Endpoints</h2>
+    <table class="ioc-table">
+        <thead>
+            <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><span class="badge type-domain">GET</span></td><td><code>/api/iocs</code></td><td>Search/list IOCs (query params: q, type, severity, source, limit, offset)</td></tr>
+            <tr><td><span class="badge type-ip">POST</span></td><td><code>/api/iocs</code></td><td>Create new IOC (JSON body)</td></tr>
+            <tr><td><span class="badge type-domain">GET</span></td><td><code>/api/iocs/&lt;id&gt;</code></td><td>Get IOC by ID</td></tr>
+            <tr><td><span class="badge severity-critical">DELETE</span></td><td><code>/api/iocs/&lt;id&gt;</code></td><td>Deactivate IOC</td></tr>
+            <tr><td><span class="badge type-domain">GET</span></td><td><code>/api/stats</code></td><td>Get statistics</td></tr>
+            <tr><td><span class="badge type-domain">GET</span></td><td><code>/api/export/stix</code></td><td>Export STIX 2.1 JSON</td></tr>
+        </tbody>
+    </table>
+</div>
+{% endblock %}
