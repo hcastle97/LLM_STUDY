@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOC Dashboard</title>
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-primary: #0a0e17;
+  --bg-secondary: #111827;
+  --bg-card: #1a2332;
+  --bg-card-hover: #1f2b3d;
+  --border: #2a3548;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent: #3b82f6;
+  --accent-glow: rgba(59, 130, 246, 0.15);
+  --critical: #ef4444;
+  --critical-bg: rgba(239, 68, 68, 0.12);
+  --high: #f97316;
+  --high-bg: rgba(249, 115, 22, 0.12);
+  --medium: #eab308;
+  --medium-bg: rgba(234, 179, 8, 0.12);
+  --low: #22c55e;
+  --low-bg: rgba(34, 197, 94, 0.12);
+  --online: #22c55e;
+  --warning: #eab308;
+  --radius: 10px;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+.header {
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-left { display: flex; align-items: center; gap: 12px; }
+
+.logo {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0;
+}
+
+.header h1 { font-size: 18px; font-weight: 600; }
+.header h1 span { color: var(--text-muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
+.header-right { display: flex; align-items: center; gap: 16px; }
+
+.live-indicator {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--online); font-weight: 500;
+}
+
+.live-dot {
+  width: 8px; height: 8px; background: var(--online); border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+}
+
+.clock { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+.main { padding: 20px 24px; max-width: 1600px; margin: 0 auto; }
+
+.summary-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 16px; margin-bottom: 20px;
+}
+
+.summary-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 20px;
+  display: flex; align-items: center; gap: 16px;
+  transition: background 0.15s;
+}
+.summary-card:hover { background: var(--bg-card-hover); }
+
+.summary-icon {
+  width: 48px; height: 48px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.summary-icon.critical { background: var(--critical-bg); color: var(--critical); }
+.summary-icon.high { background: var(--high-bg); color: var(--high); }
+.summary-icon.medium { background: var(--medium-bg); color: var(--medium); }
+.summary-icon.low { background: var(--low-bg); color: var(--low); }
+
+.summary-info h3 { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.summary-info p { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+
+.stats-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 16px; margin-bottom: 20px;
+}
+.stat-badge {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px 20px; text-align: center;
+}
+.stat-badge .value { font-size: 28px; font-weight: 700; color: var(--accent); }
+.stat-badge .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+
+.grid-2col { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+.grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+.panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+}
+.panel-header h2 { font-size: 14px; font-weight: 600; }
+.panel-header .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+.badge-blue { background: var(--accent-glow); color: var(--accent); }
+.badge-red { background: var(--critical-bg); color: var(--critical); }
+.panel-body { padding: 16px 20px; }
+
+.chart-container { position: relative; width: 100%; height: 280px; }
+.chart-container.small { height: 220px; }
+.chart-container canvas { width: 100% !important; height: 100% !important; }
+
+/* Legend */
+.chart-legend {
+  display: flex; gap: 16px; justify-content: flex-end;
+  margin-bottom: 8px; flex-wrap: wrap;
+}
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+.threat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.threat-table th {
+  text-align: left; padding: 10px 12px; color: var(--text-muted);
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+  font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.threat-table td { padding: 10px 12px; border-bottom: 1px solid rgba(42,53,72,0.5); vertical-align: middle; }
+.threat-table tr:last-child td { border-bottom: none; }
+.threat-table tr:hover td { background: rgba(59,130,246,0.04); }
+
+.severity-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.severity-dot.critical { background: var(--critical); box-shadow: 0 0 6px var(--critical); }
+.severity-dot.high { background: var(--high); }
+.severity-dot.medium { background: var(--medium); }
+.severity-dot.low { background: var(--low); }
+
+.status-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; text-transform: capitalize; }
+.status-tag.investigating { background: rgba(59,130,246,0.15); color: #60a5fa; }
+.status-tag.containment { background: rgba(239,68,68,0.15); color: #f87171; }
+.status-tag.mitigated { background: rgba(34,197,94,0.15); color: #4ade80; }
+.status-tag.monitoring { background: rgba(234,179,8,0.15); color: #facc15; }
+
+.ip-mono { font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace; font-size: 12px; color: var(--text-secondary); }
+
+.network-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.network-table th {
+  text-align: left; padding: 8px 12px; color: var(--text-muted);
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+  font-weight: 600; border-bottom: 1px solid var(--border);
+}
+.network-table td { padding: 8px 12px; border-bottom: 1px solid rgba(42,53,72,0.5); }
+.network-table tr:last-child td { border-bottom: none; }
+
+.country-flag { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 3px; background: rgba(100,116,139,0.2); color: var(--text-secondary); }
+
+.bar-bg { width: 100%; height: 6px; background: rgba(100,116,139,0.15); border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+.bar-fill.critical { background: var(--critical); }
+.bar-fill.high { background: var(--high); }
+.bar-fill.medium { background: var(--medium); }
+
+.system-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.system-item { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+.system-item-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.system-name { font-size: 12px; font-weight: 600; }
+.system-type { font-size: 10px; color: var(--text-muted); }
+.status-indicator { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.status-indicator.online { background: var(--online); }
+.status-indicator.warning { background: var(--warning); }
+.status-indicator.critical { background: var(--critical); animation: pulse-critical 1.5s ease-in-out infinite; }
+
+@keyframes pulse-critical {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5); }
+  50% { box-shadow: 0 0 0 5px rgba(239,68,68,0); }
+}
+
+.system-meters { display: flex; gap: 8px; }
+.meter { flex: 1; }
+.meter-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); margin-bottom: 3px; }
+.meter-bar { width: 100%; height: 4px; background: rgba(100,116,139,0.15); border-radius: 2px; overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 2px; transition: width 0.4s ease; }
+.meter-fill.ok { background: var(--online); }
+.meter-fill.warn { background: var(--warning); }
+.meter-fill.danger { background: var(--critical); }
+.system-footer { display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; color: var(--text-muted); }
+.alert-count { color: var(--critical); font-weight: 600; }
+.alert-count.none { color: var(--text-muted); }
+
+.bandwidth-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.bw-item { text-align: center; padding: 12px; background: var(--bg-secondary); border-radius: 8px; }
+.bw-item .value { font-size: 20px; font-weight: 700; }
+.bw-item .unit { font-size: 12px; color: var(--text-muted); }
+.bw-item .sublabel { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+/* Protocol legend list */
+.proto-legend { margin-top: 12px; }
+.proto-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; }
+.proto-color { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.proto-label { flex: 1; color: var(--text-secondary); }
+.proto-value { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1200px) {
+  .grid-2col { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .summary-row { grid-template-columns: repeat(2, 1fr); }
+  .stats-row { grid-template-columns: repeat(2, 1fr); }
+  .grid-equal { grid-template-columns: 1fr; }
+  .main { padding: 16px; }
+}
+@media (max-width: 600px) {
+  .summary-row { grid-template-columns: 1fr; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .system-grid { grid-template-columns: 1fr; }
+  .header { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+  .header h1 span { display: none; }
+  .threat-table { font-size: 11px; }
+  .threat-table th, .threat-table td { padding: 8px 6px; }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo">SOC</div>
+    <h1>Security Operations Center <span>Threat Monitoring Dashboard</span></h1>
+  </div>
+  <div class="header-right">
+    <div class="live-indicator"><div class="live-dot"></div>LIVE</div>
+    <div class="clock" id="clock"></div>
+  </div>
+</header>
+
+<main class="main">
+  <div class="summary-row">
+    <div class="summary-card">
+      <div class="summary-icon critical">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="summary-info"><h3 id="count-critical">--</h3><p>Critical</p></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon high">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div class="summary-info"><h3 id="count-high">--</h3><p>High</p></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon medium">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div class="summary-info"><h3 id="count-medium">--</h3><p>Medium</p></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-icon low">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div class="summary-info"><h3 id="count-low">--</h3><p>Low</p></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-badge"><div class="value" id="stat-total">--</div><div class="label">Total Events (24h)</div></div>
+    <div class="stat-badge"><div class="value" id="stat-active">--</div><div class="label">Active Incidents</div></div>
+    <div class="stat-badge"><div class="value" id="stat-resolved">--</div><div class="label">Resolved Today</div></div>
+    <div class="stat-badge"><div class="value" id="stat-response">--</div><div class="label">Avg Response Time</div></div>
+  </div>
+
+  <div class="grid-2col">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Event Timeline (24h)</h2>
+        <span class="badge badge-blue">Hourly</span>
+      </div>
+      <div class="panel-body">
+        <div class="chart-legend" id="timeline-legend"></div>
+        <div class="chart-container"><canvas id="timelineChart"></canvas></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><h2>Protocol Distribution</h2></div>
+      <div class="panel-body">
+        <div class="chart-container small"><canvas id="protocolChart"></canvas></div>
+        <div class="proto-legend" id="proto-legend"></div>
+        <div class="bandwidth-grid">
+          <div class="bw-item"><div class="value" id="bw-in">--</div><div class="unit">Gbps Inbound</div><div class="sublabel">Peak: <span id="bw-in-peak">--</span></div></div>
+          <div class="bw-item"><div class="value" id="bw-out">--</div><div class="unit">Gbps Outbound</div><div class="sublabel">Peak: <span id="bw-out-peak">--</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom: 20px;">
+    <div class="panel-header">
+      <h2>Recent Threats</h2>
+      <span class="badge badge-red" id="threat-count">--</span>
+    </div>
+    <div class="panel-body" style="padding: 0; overflow-x: auto;">
+      <table class="threat-table">
+        <thead><tr>
+          <th>ID</th><th>Time</th><th>Severity</th><th>Type</th>
+          <th>Source IP</th><th>Target</th><th>Status</th><th>Analyst</th>
+        </tr></thead>
+        <tbody id="threat-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="grid-equal">
+    <div class="panel">
+      <div class="panel-header"><h2>Top Threat Sources</h2></div>
+      <div class="panel-body" style="padding: 0;">
+        <table class="network-table">
+          <thead><tr><th>Source IP</th><th>Origin</th><th>Requests</th><th>Blocked</th><th>Block Rate</th></tr></thead>
+          <tbody id="network-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <h2>System Status</h2>
+        <span class="badge badge-blue" id="system-count">--</span>
+      </div>
+      <div class="panel-body"><div class="system-grid" id="system-grid"></div></div>
+    </div>
+  </div>
+</main>
+
+<script>
+(function() {
+  var DATA_PATH = 'data/sample-data.json';
+
+  function updateClock() {
+    var now = new Date();
+    document.getElementById('clock').textContent = now.toLocaleString('ko-KR', {
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function fmt(n) { return n.toLocaleString(); }
+
+  function fmtTime(ts) {
+    return new Date(ts).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+
+  function meterClass(v) { return v >= 90 ? 'danger' : v >= 70 ? 'warn' : 'ok'; }
+
+  // ---- Canvas helpers ----
+  function setupCanvas(canvas) {
+    var rect = canvas.parentElement.getBoundingClientRect();
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    canvas.style.width = rect.width + 'px';
+    canvas.style.height = rect.height + 'px';
+    var ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    return { ctx: ctx, w: rect.width, h: rect.height };
+  }
+
+  // ---- Area Chart (timeline) ----
+  function drawAreaChart(canvasId, data) {
+    var canvas = document.getElementById(canvasId);
+    var c = setupCanvas(canvas);
+    var ctx = c.ctx, w = c.w, h = c.h;
+
+    var labels = data.timeline.labels;
+    var datasets = [
+      { data: data.timeline.low, color: '#22c55e', fill: 'rgba(34,197,94,0.08)', label: 'Low' },
+      { data: data.timeline.medium, color: '#eab308', fill: 'rgba(234,179,8,0.10)', label: 'Medium' },
+      { data: data.timeline.high, color: '#f97316', fill: 'rgba(249,115,22,0.12)', label: 'High' },
+      { data: data.timeline.critical, color: '#ef4444', fill: 'rgba(239,68,68,0.15)', label: 'Critical' }
+    ];
+
+    var pad = { top: 10, right: 16, bottom: 32, left: 44 };
+    var cw = w - pad.left - pad.right;
+    var ch = h - pad.top - pad.bottom;
+
+    var allValues = [];
+    datasets.forEach(function(ds) { allValues = allValues.concat(ds.data); });
+    var maxVal = Math.max.apply(null, allValues);
+    maxVal = Math.ceil(maxVal / 100) * 100 || 10;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Grid lines
+    var gridSteps = 5;
+    ctx.strokeStyle = 'rgba(42,53,72,0.5)';
+    ctx.lineWidth = 0.5;
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (var g = 0; g <= gridSteps; g++) {
+      var gy = pad.top + ch - (g / gridSteps) * ch;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, gy);
+      ctx.lineTo(w - pad.right, gy);
+      ctx.stroke();
+      ctx.fillText(Math.round(maxVal * g / gridSteps), pad.left - 6, gy);
+    }
+
+    // X labels
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    var step = Math.ceil(labels.length / 12);
+    for (var i = 0; i < labels.length; i += step) {
+      var lx = pad.left + (i / (labels.length - 1)) * cw;
+      ctx.fillText(labels[i], lx, h - pad.bottom + 8);
+    }
+
+    // Draw datasets (back to front: low first so critical is on top)
+    datasets.forEach(function(ds) {
+      var points = ds.data.map(function(v, idx) {
+        return {
+          x: pad.left + (idx / (ds.data.length - 1)) * cw,
+          y: pad.top + ch - (v / maxVal) * ch
+        };
+      });
+
+      // Fill
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, pad.top + ch);
+      points.forEach(function(p) { ctx.lineTo(p.x, p.y); });
+      ctx.lineTo(points[points.length - 1].x, pad.top + ch);
+      ctx.closePath();
+      ctx.fillStyle = ds.fill;
+      ctx.fill();
+
+      // Line
+      ctx.beginPath();
+      points.forEach(function(p, idx) {
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.strokeStyle = ds.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    });
+
+    // Legend
+    var legendEl = document.getElementById('timeline-legend');
+    legendEl.innerHTML = datasets.slice().reverse().map(function(ds) {
+      return '<div class="legend-item"><div class="legend-dot" style="background:' + ds.color + '"></div>' + ds.label + '</div>';
+    }).join('');
+  }
+
+  // ---- Doughnut Chart (protocol) ----
+  function drawDoughnutChart(canvasId, protoData, bwData) {
+    var canvas = document.getElementById(canvasId);
+    var c = setupCanvas(canvas);
+    var ctx = c.ctx, w = c.w, h = c.h;
+
+    var labels = Object.keys(protoData);
+    var values = Object.values(protoData);
+    var total = values.reduce(function(a, b) { return a + b; }, 0);
+    var colors = ['#3b82f6', '#6366f1', '#8b5cf6', '#06b6d4', '#14b8a6', '#64748b'];
+
+    var cx = w / 2;
+    var cy = h / 2;
+    var outerR = Math.min(cx, cy) - 10;
+    var innerR = outerR * 0.62;
+
+    ctx.clearRect(0, 0, w, h);
+
+    var startAngle = -Math.PI / 2;
+    values.forEach(function(val, i) {
+      var sliceAngle = (val / total) * 2 * Math.PI;
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, startAngle, startAngle + sliceAngle);
+      ctx.arc(cx, cy, innerR, startAngle + sliceAngle, startAngle, true);
+      ctx.closePath();
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      startAngle += sliceAngle;
+    });
+
+    // Center text
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(total.toFixed(0) + '%', cx, cy - 8);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.fillText('Total', cx, cy + 10);
+
+    // Legend below chart
+    var legendEl = document.getElementById('proto-legend');
+    legendEl.innerHTML = labels.map(function(lbl, i) {
+      return '<div class="proto-row">' +
+        '<div class="proto-color" style="background:' + colors[i % colors.length] + '"></div>' +
+        '<span class="proto-label">' + lbl + '</span>' +
+        '<span class="proto-value">' + values[i] + '%</span>' +
+      '</div>';
+    }).join('');
+
+    // Bandwidth
+    document.getElementById('bw-in').textContent = bwData.inbound_gbps;
+    document.getElementById('bw-out').textContent = bwData.outbound_gbps;
+    document.getElementById('bw-in-peak').textContent = bwData.peak_inbound_gbps + ' Gbps';
+    document.getElementById('bw-out-peak').textContent = bwData.peak_outbound_gbps + ' Gbps';
+  }
+
+  // ---- Render functions ----
+  function renderSummary(data) {
+    var s = data.summary;
+    document.getElementById('count-critical').textContent = fmt(s.critical);
+    document.getElementById('count-high').textContent = fmt(s.high);
+    document.getElementById('count-medium').textContent = fmt(s.medium);
+    document.getElementById('count-low').textContent = fmt(s.low);
+    document.getElementById('stat-total').textContent = fmt(s.total_events);
+    document.getElementById('stat-active').textContent = s.active_incidents;
+    document.getElementById('stat-resolved').textContent = s.resolved_today;
+    document.getElementById('stat-response').textContent = s.avg_response_time_min + ' min';
+  }
+
+  function renderThreats(data) {
+    var tbody = document.getElementById('threat-tbody');
+    var threats = data.top_threats;
+    document.getElementById('threat-count').textContent = threats.length + ' Active';
+
+    tbody.innerHTML = threats.map(function(t) {
+      return '<tr>' +
+        '<td style="font-weight:600;color:var(--accent);font-size:12px">' + t.id + '</td>' +
+        '<td style="white-space:nowrap">' + fmtTime(t.timestamp) + '</td>' +
+        '<td><span class="severity-dot ' + t.severity + '"></span>' + t.severity.charAt(0).toUpperCase() + t.severity.slice(1) + '</td>' +
+        '<td>' + t.type + '</td>' +
+        '<td class="ip-mono">' + t.source_ip + '</td>' +
+        '<td class="ip-mono">' + t.target + '</td>' +
+        '<td><span class="status-tag ' + t.status + '">' + t.status + '</span></td>' +
+        '<td style="color:var(--text-secondary)">' + t.analyst + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function renderNetwork(data) {
+    var tbody = document.getElementById('network-tbody');
+    var sources = data.network_traffic.top_sources;
+    var maxReq = Math.max.apply(null, sources.map(function(s) { return s.requests; }));
+
+    tbody.innerHTML = sources.map(function(s) {
+      var rate = ((s.blocked / s.requests) * 100).toFixed(1);
+      return '<tr>' +
+        '<td class="ip-mono">' + s.ip + '</td>' +
+        '<td><span class="country-flag">' + s.country + '</span></td>' +
+        '<td>' + fmt(s.requests) + '</td>' +
+        '<td>' + fmt(s.blocked) + '</td>' +
+        '<td style="min-width:100px"><div style="display:flex;align-items:center;gap:8px">' +
+          '<div class="bar-bg" style="flex:1"><div class="bar-fill ' + s.threat_level + '" style="width:' + rate + '%"></div></div>' +
+          '<span style="font-size:11px;color:var(--text-secondary);min-width:40px">' + rate + '%</span>' +
+        '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function renderSystems(data) {
+    var grid = document.getElementById('system-grid');
+    var systems = data.systems;
+    var online = systems.filter(function(s) { return s.status === 'online'; }).length;
+    document.getElementById('system-count').textContent = online + '/' + systems.length + ' Online';
+
+    grid.innerHTML = systems.map(function(s) {
+      return '<div class="system-item">' +
+        '<div class="system-item-header"><div>' +
+          '<div class="system-name">' + s.name + '</div>' +
+          '<div class="system-type">' + s.type + '</div>' +
+        '</div><div class="status-indicator ' + s.status + '"></div></div>' +
+        '<div class="system-meters">' +
+          '<div class="meter"><div class="meter-label"><span>CPU</span><span>' + s.cpu + '%</span></div>' +
+            '<div class="meter-bar"><div class="meter-fill ' + meterClass(s.cpu) + '" style="width:' + s.cpu + '%"></div></div></div>' +
+          '<div class="meter"><div class="meter-label"><span>MEM</span><span>' + s.memory + '%</span></div>' +
+            '<div class="meter-bar"><div class="meter-fill ' + meterClass(s.memory) + '" style="width:' + s.memory + '%"></div></div></div>' +
+        '</div>' +
+        '<div class="system-footer"><span>Uptime: ' + s.uptime + '</span>' +
+          '<span class="alert-count ' + (s.alerts === 0 ? 'none' : '') + '">Alerts: ' + s.alerts + '</span></div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function simulateLive(data) {
+    setInterval(function() {
+      ['critical', 'high', 'medium', 'low'].forEach(function(f) {
+        var base = data.summary[f];
+        var val = Math.max(0, base + Math.floor(Math.random() * 3) - 1);
+        document.getElementById('count-' + f).textContent = fmt(val);
+      });
+      data.systems.forEach(function(s) {
+        s.cpu = Math.min(100, Math.max(5, s.cpu + Math.floor(Math.random() * 7) - 3));
+        s.memory = Math.min(100, Math.max(5, s.memory + Math.floor(Math.random() * 5) - 2));
+      });
+      renderSystems(data);
+    }, 5000);
+  }
+
+  fetch(DATA_PATH)
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      renderSummary(data);
+      drawAreaChart('timelineChart', data);
+      drawDoughnutChart('protocolChart', data.network_traffic.protocol_distribution, data.network_traffic.bandwidth);
+      renderThreats(data);
+      renderNetwork(data);
+      renderSystems(data);
+      simulateLive(data);
+
+      window.addEventListener('resize', function() {
+        drawAreaChart('timelineChart', data);
+        drawDoughnutChart('protocolChart', data.network_traffic.protocol_distribution, data.network_traffic.bandwidth);
+      });
+    });
+})();
+</script>
+</body>
+</html>
