@@ -102,6 +102,33 @@ threat-intel-platform/
     └── test_app.py
 ```
 
+## 3CX 공급망 공격 사례 기반
+
+이 플랫폼의 샘플 데이터는 **2023년 3CX 공급망 공격** 실제 사례를 기반으로 합니다.
+
+### 사건 개요
+- **위협 그룹**: Lazarus Group (UNC4736, LABYRINTH CHOLLIMA) - 북한 국가지원 해커그룹
+- **MITRE 캠페인**: C0057
+- **공격 체인**: Trading Technologies X_TRADER → 3CX 빌드서버 → 3CXDesktopApp 백도어 → 60만+ 고객
+- **메커니즘**: DLL 사이드로딩 (ffmpeg.dll → d3dcompiler_47.dll → VEILEDSIGNAL)
+- **C2 인프라**: 21개 도메인 (클라우드 서비스 위장)
+
+### 포함된 IOC
+- 악성 파일 해시 6건 (SHA256 4건, MD5 2건)
+- C2 도메인 21건
+- 스테이징 URL 1건 (GitHub ICO)
+- 총 28건의 실제 IOC
+
+### STIX 2.1 내보내기
+STIX 번들에는 Lazarus Group ThreatActor 객체와 각 IOC와의 관계(relationship)가 포함됩니다.
+
+### 참고 보고서
+- CrowdStrike: CrowdStrike Falcon OverWatch - LABYRINTH CHOLLIMA 3CX Analysis
+- SentinelOne: SmoothOperator - 3CXDesktopApp Supply Chain Attack
+- Mandiant: 3CX Software Supply Chain Compromise (UNC4736)
+- Volexity: 3CX Supply Chain Compromise - Initial Analysis
+- MITRE ATT&CK: Campaign C0057 - 3CX Compromise
+
 ## 테스트
 
 ```bash

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SOC Dashboard</title>
+<title>SOC Dashboard - 3CX Supply Chain Attack (INC-2023-0329)</title>
 <style>
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -29,6 +29,8 @@
   --online: #22c55e;
   --warning: #eab308;
   --radius: 10px;
+  --purple: #a855f7;
+  --purple-bg: rgba(168, 85, 247, 0.12);
 }
 
 body {
@@ -55,7 +57,7 @@ body {
 
 .logo {
   width: 36px; height: 36px;
-  background: linear-gradient(135deg, var(--accent), #6366f1);
+  background: linear-gradient(135deg, var(--critical), #dc2626);
   border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0;
@@ -65,24 +67,46 @@ body {
 .header h1 span { color: var(--text-muted); font-weight: 400; font-size: 13px; margin-left: 8px; }
 .header-right { display: flex; align-items: center; gap: 16px; }
 
+.incident-badge {
+  display: inline-block; padding: 2px 10px; border-radius: 4px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.03em;
+  background: var(--critical-bg); color: var(--critical); border: 1px solid rgba(239,68,68,0.3);
+}
+
 .live-indicator {
   display: flex; align-items: center; gap: 6px;
-  font-size: 12px; color: var(--online); font-weight: 500;
+  font-size: 12px; color: var(--critical); font-weight: 500;
 }
 
 .live-dot {
-  width: 8px; height: 8px; background: var(--online); border-radius: 50%;
+  width: 8px; height: 8px; background: var(--critical); border-radius: 50%;
   animation: pulse 2s ease-in-out infinite;
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34,197,94,0.4); }
-  50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 6px rgba(239,68,68,0); }
 }
 
 .clock { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
 .main { padding: 20px 24px; max-width: 1600px; margin: 0 auto; }
+
+.scenario-banner {
+  background: linear-gradient(135deg, rgba(239,68,68,0.08), rgba(168,85,247,0.08));
+  border: 1px solid rgba(239,68,68,0.2);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.scenario-banner .scenario-title { font-size: 14px; font-weight: 600; color: var(--critical); }
+.scenario-banner .scenario-detail { font-size: 12px; color: var(--text-secondary); }
+.scenario-tag {
+  display: inline-block; padding: 2px 8px; border-radius: 4px;
+  font-size: 10px; font-weight: 600; background: var(--purple-bg); color: var(--purple);
+  margin-left: 4px;
+}
 
 .summary-row {
   display: grid; grid-template-columns: repeat(4, 1fr);
@@ -133,19 +157,51 @@ body {
 .panel-header .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
 .badge-blue { background: var(--accent-glow); color: var(--accent); }
 .badge-red { background: var(--critical-bg); color: var(--critical); }
+.badge-purple { background: var(--purple-bg); color: var(--purple); }
 .panel-body { padding: 16px 20px; }
 
 .chart-container { position: relative; width: 100%; height: 280px; }
 .chart-container.small { height: 220px; }
 .chart-container canvas { width: 100% !important; height: 100% !important; }
 
-/* Legend */
 .chart-legend {
   display: flex; gap: 16px; justify-content: flex-end;
   margin-bottom: 8px; flex-wrap: wrap;
 }
 .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); }
 .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+/* Kill Chain */
+.kill-chain { display: flex; gap: 2px; align-items: stretch; }
+.kill-chain-step {
+  flex: 1; padding: 10px 8px; text-align: center; position: relative;
+  border-radius: 6px; min-height: 72px;
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  transition: transform 0.15s;
+}
+.kill-chain-step:hover { transform: translateY(-2px); }
+.kill-chain-step .step-name { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.kill-chain-step .step-desc { font-size: 9px; opacity: 0.8; line-height: 1.3; }
+.kill-chain-step.completed { background: rgba(239,68,68,0.15); color: var(--critical); border: 1px solid rgba(239,68,68,0.3); }
+.kill-chain-step.interrupted { background: rgba(234,179,8,0.15); color: var(--warning); border: 1px solid rgba(234,179,8,0.3); }
+.kill-chain-step.pending { background: rgba(100,116,139,0.1); color: var(--text-muted); border: 1px solid var(--border); }
+.kill-chain-arrow {
+  display: flex; align-items: center; color: var(--text-muted); font-size: 14px;
+  padding: 0 2px; flex-shrink: 0;
+}
+
+/* MITRE ATT&CK table */
+.mitre-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.mitre-table th {
+  text-align: left; padding: 8px 10px; color: var(--text-muted);
+  font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
+  font-weight: 600; border-bottom: 1px solid var(--border);
+}
+.mitre-table td { padding: 7px 10px; border-bottom: 1px solid rgba(42,53,72,0.5); }
+.mitre-table tr:last-child td { border-bottom: none; }
+.mitre-id { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 11px; color: var(--accent); font-weight: 600; }
+.detect-yes { color: var(--online); font-weight: 600; }
+.detect-no { color: var(--text-muted); }
 
 .threat-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .threat-table th {
@@ -168,6 +224,8 @@ body {
 .status-tag.containment { background: rgba(239,68,68,0.15); color: #f87171; }
 .status-tag.mitigated { background: rgba(34,197,94,0.15); color: #4ade80; }
 .status-tag.monitoring { background: rgba(234,179,8,0.15); color: #facc15; }
+.status-tag.confirmed { background: rgba(168,85,247,0.15); color: #c084fc; }
+.status-tag.escalated { background: rgba(239,68,68,0.15); color: #f87171; }
 
 .ip-mono { font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace; font-size: 12px; color: var(--text-secondary); }
 
@@ -212,6 +270,7 @@ body {
 .meter-fill.warn { background: var(--warning); }
 .meter-fill.danger { background: var(--critical); }
 .system-footer { display: flex; justify-content: space-between; margin-top: 8px; font-size: 10px; color: var(--text-muted); }
+.system-note { font-size: 10px; color: var(--text-secondary); font-style: italic; margin-top: 4px; }
 .alert-count { color: var(--critical); font-weight: 600; }
 .alert-count.none { color: var(--text-muted); }
 
@@ -221,12 +280,15 @@ body {
 .bw-item .unit { font-size: 12px; color: var(--text-muted); }
 .bw-item .sublabel { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
 
-/* Protocol legend list */
 .proto-legend { margin-top: 12px; }
 .proto-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; }
 .proto-color { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
 .proto-label { flex: 1; color: var(--text-secondary); }
 .proto-value { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+/* Network topology */
+.topo-container { position: relative; width: 100%; height: 300px; }
+.topo-container canvas { width: 100% !important; height: 100% !important; }
 
 @media (max-width: 1200px) {
   .grid-2col { grid-template-columns: 1fr; }
@@ -236,6 +298,9 @@ body {
   .stats-row { grid-template-columns: repeat(2, 1fr); }
   .grid-equal { grid-template-columns: 1fr; }
   .main { padding: 16px; }
+  .kill-chain { flex-wrap: wrap; }
+  .kill-chain-arrow { display: none; }
+  .kill-chain-step { min-width: calc(50% - 4px); }
 }
 @media (max-width: 600px) {
   .summary-row { grid-template-columns: 1fr; }
@@ -245,6 +310,7 @@ body {
   .header h1 span { display: none; }
   .threat-table { font-size: 11px; }
   .threat-table th, .threat-table td { padding: 8px 6px; }
+  .kill-chain-step { min-width: 100%; }
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -257,15 +323,28 @@ body {
 <header class="header">
   <div class="header-left">
     <div class="logo">SOC</div>
-    <h1>Security Operations Center <span>Threat Monitoring Dashboard</span></h1>
+    <h1>SOC Dashboard <span>3CX Supply Chain Attack (INC-2023-0329)</span></h1>
   </div>
   <div class="header-right">
-    <div class="live-indicator"><div class="live-dot"></div>LIVE</div>
+    <span class="incident-badge">INC-2023-0329</span>
+    <div class="live-indicator"><div class="live-dot"></div>INCIDENT ACTIVE</div>
     <div class="clock" id="clock"></div>
   </div>
 </header>
 
 <main class="main">
+  <!-- Scenario Banner -->
+  <div class="scenario-banner">
+    <div>
+      <div class="scenario-title">3CX Supply Chain Attack (2023) - SecureTech Corp Simulation</div>
+      <div class="scenario-detail">Lazarus Group (UNC4736) | MITRE Campaign C0057 | 3CXDesktopApp Backdoor via DLL Side-Loading</div>
+    </div>
+    <span class="scenario-tag">SUPPLY CHAIN</span>
+    <span class="scenario-tag">APT</span>
+    <span class="scenario-tag">NORTH KOREA</span>
+  </div>
+
+  <!-- Severity Summary -->
   <div class="summary-row">
     <div class="summary-card">
       <div class="summary-icon critical">
@@ -294,17 +373,29 @@ body {
   </div>
 
   <div class="stats-row">
-    <div class="stat-badge"><div class="value" id="stat-total">--</div><div class="label">Total Events (24h)</div></div>
+    <div class="stat-badge"><div class="value" id="stat-total">--</div><div class="label">Total Events</div></div>
     <div class="stat-badge"><div class="value" id="stat-active">--</div><div class="label">Active Incidents</div></div>
     <div class="stat-badge"><div class="value" id="stat-resolved">--</div><div class="label">Resolved Today</div></div>
     <div class="stat-badge"><div class="value" id="stat-response">--</div><div class="label">Avg Response Time</div></div>
   </div>
 
+  <!-- Kill Chain Visualization -->
+  <div class="panel" style="margin-bottom: 20px;">
+    <div class="panel-header">
+      <h2>Cyber Kill Chain Progression</h2>
+      <span class="badge badge-red">Supply Chain Attack</span>
+    </div>
+    <div class="panel-body">
+      <div class="kill-chain" id="kill-chain"></div>
+    </div>
+  </div>
+
+  <!-- Timeline + Protocol -->
   <div class="grid-2col">
     <div class="panel">
       <div class="panel-header">
-        <h2>Event Timeline (24h)</h2>
-        <span class="badge badge-blue">Hourly</span>
+        <h2>Alert Timeline (2023-03-29)</h2>
+        <span class="badge badge-blue">Incident Day</span>
       </div>
       <div class="panel-body">
         <div class="chart-legend" id="timeline-legend"></div>
@@ -318,34 +409,61 @@ body {
         <div class="proto-legend" id="proto-legend"></div>
         <div class="bandwidth-grid">
           <div class="bw-item"><div class="value" id="bw-in">--</div><div class="unit">Gbps Inbound</div><div class="sublabel">Peak: <span id="bw-in-peak">--</span></div></div>
-          <div class="bw-item"><div class="value" id="bw-out">--</div><div class="unit">Gbps Outbound</div><div class="sublabel">Peak: <span id="bw-out-peak">--</span></div></div>
+          <div class="bw-item"><div class="value" style="color:var(--critical)" id="bw-out">--</div><div class="unit">Gbps Outbound</div><div class="sublabel">Peak: <span id="bw-out-peak">--</span></div></div>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- MITRE ATT&CK + Network Topology -->
+  <div class="grid-equal">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>MITRE ATT&CK Techniques</h2>
+        <span class="badge badge-purple" id="mitre-count">--</span>
+      </div>
+      <div class="panel-body" style="padding: 0; overflow-x: auto;">
+        <table class="mitre-table">
+          <thead><tr><th>ID</th><th>Technique</th><th>Tactic</th><th>Detected</th></tr></thead>
+          <tbody id="mitre-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <h2>C2 Communication Paths</h2>
+        <span class="badge badge-red">Network Topology</span>
+      </div>
+      <div class="panel-body">
+        <div class="topo-container"><canvas id="topoCanvas"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerts -->
   <div class="panel" style="margin-bottom: 20px;">
     <div class="panel-header">
-      <h2>Recent Threats</h2>
+      <h2>Incident Alerts</h2>
       <span class="badge badge-red" id="threat-count">--</span>
     </div>
     <div class="panel-body" style="padding: 0; overflow-x: auto;">
       <table class="threat-table">
         <thead><tr>
           <th>ID</th><th>Time</th><th>Severity</th><th>Type</th>
-          <th>Source IP</th><th>Target</th><th>Status</th><th>Analyst</th>
+          <th>Source</th><th>Target</th><th>Status</th><th>Analyst</th>
         </tr></thead>
         <tbody id="threat-tbody"></tbody>
       </table>
     </div>
   </div>
 
+  <!-- Network + Systems -->
   <div class="grid-equal">
     <div class="panel">
-      <div class="panel-header"><h2>Top Threat Sources</h2></div>
+      <div class="panel-header"><h2>C2 Traffic Sources</h2></div>
       <div class="panel-body" style="padding: 0;">
         <table class="network-table">
-          <thead><tr><th>Source IP</th><th>Origin</th><th>Requests</th><th>Blocked</th><th>Block Rate</th></tr></thead>
+          <thead><tr><th>Domain / IP</th><th>Origin</th><th>Requests</th><th>Blocked</th><th>Block Rate</th></tr></thead>
           <tbody id="network-tbody"></tbody>
         </table>
       </div>
@@ -382,7 +500,6 @@ body {
 
   function meterClass(v) { return v >= 90 ? 'danger' : v >= 70 ? 'warn' : 'ok'; }
 
-  // ---- Canvas helpers ----
   function setupCanvas(canvas) {
     var rect = canvas.parentElement.getBoundingClientRect();
     var dpr = window.devicePixelRatio || 1;
@@ -393,6 +510,118 @@ body {
     var ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
     return { ctx: ctx, w: rect.width, h: rect.height };
+  }
+
+  // ---- Kill Chain ----
+  function renderKillChain(data) {
+    var container = document.getElementById('kill-chain');
+    if (!data.kill_chain) return;
+    container.innerHTML = data.kill_chain.map(function(step, i) {
+      var arrow = i < data.kill_chain.length - 1 ? '<div class="kill-chain-arrow">&rarr;</div>' : '';
+      return '<div class="kill-chain-step ' + step.status + '">' +
+        '<div class="step-name">' + step.phase + '</div>' +
+        '<div class="step-desc">' + step.description.substring(0, 80) + '</div>' +
+      '</div>' + arrow;
+    }).join('');
+  }
+
+  // ---- MITRE ATT&CK ----
+  function renderMitre(data) {
+    if (!data.mitre_techniques) return;
+    var tbody = document.getElementById('mitre-tbody');
+    var detected = data.mitre_techniques.filter(function(t) { return t.detected; }).length;
+    document.getElementById('mitre-count').textContent = detected + '/' + data.mitre_techniques.length + ' Detected';
+    tbody.innerHTML = data.mitre_techniques.map(function(t) {
+      return '<tr>' +
+        '<td><span class="mitre-id">' + t.id + '</span></td>' +
+        '<td>' + t.name + '</td>' +
+        '<td style="color:var(--text-secondary)">' + t.tactic + '</td>' +
+        '<td><span class="' + (t.detected ? 'detect-yes' : 'detect-no') + '">' +
+          (t.detected ? 'DETECTED' : 'MISSED') + '</span></td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  // ---- Network Topology (C2 paths) ----
+  function drawTopology(data) {
+    var canvas = document.getElementById('topoCanvas');
+    var c = setupCanvas(canvas);
+    var ctx = c.ctx, w = c.w, h = c.h;
+    ctx.clearRect(0, 0, w, h);
+
+    var nodes = [
+      { label: 'DESKTOP-SEC042', x: w * 0.12, y: h * 0.5, color: '#ef4444', r: 24 },
+      { label: 'GitHub ICO', x: w * 0.38, y: h * 0.2, color: '#f97316', r: 18 },
+      { label: 'akamaicontainer.com', x: w * 0.60, y: h * 0.25, color: '#ef4444', r: 18 },
+      { label: 'azuredeploystore.com', x: w * 0.60, y: h * 0.55, color: '#ef4444', r: 18 },
+      { label: 'Other C2 (19)', x: w * 0.60, y: h * 0.82, color: '#a855f7', r: 16 },
+      { label: 'DC-01', x: w * 0.12, y: h * 0.15, color: '#eab308', r: 16 },
+      { label: 'Lazarus C2', x: w * 0.88, y: h * 0.42, color: '#ef4444', r: 22 },
+    ];
+
+    var edges = [
+      { from: 0, to: 1, label: 'ICO Download', dashed: false },
+      { from: 0, to: 2, label: 'HTTPS C2', dashed: false },
+      { from: 0, to: 3, label: 'HTTPS C2 + Exfil', dashed: false },
+      { from: 0, to: 4, label: 'DNS Lookup', dashed: true },
+      { from: 0, to: 5, label: 'LDAP Query', dashed: true },
+      { from: 2, to: 6, label: '', dashed: false },
+      { from: 3, to: 6, label: '', dashed: false },
+      { from: 4, to: 6, label: '', dashed: true },
+    ];
+
+    edges.forEach(function(e) {
+      var from = nodes[e.from], to = nodes[e.to];
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.strokeStyle = e.dashed ? 'rgba(100,116,139,0.3)' : 'rgba(239,68,68,0.3)';
+      ctx.lineWidth = e.dashed ? 1 : 1.5;
+      if (e.dashed) ctx.setLineDash([4, 4]);
+      else ctx.setLineDash([]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (e.label) {
+        var mx = (from.x + to.x) / 2, my = (from.y + to.y) / 2;
+        ctx.font = '9px system-ui, sans-serif';
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(e.label, mx, my - 6);
+      }
+
+      var angle = Math.atan2(to.y - from.y, to.x - from.x);
+      var ax = to.x - Math.cos(angle) * (to.r + 4);
+      var ay = to.y - Math.sin(angle) * (to.r + 4);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - Math.cos(angle - 0.3) * 8, ay - Math.sin(angle - 0.3) * 8);
+      ctx.lineTo(ax - Math.cos(angle + 0.3) * 8, ay - Math.sin(angle + 0.3) * 8);
+      ctx.closePath();
+      ctx.fillStyle = e.dashed ? 'rgba(100,116,139,0.4)' : 'rgba(239,68,68,0.5)';
+      ctx.fill();
+    });
+
+    nodes.forEach(function(n) {
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = n.color + '22';
+      ctx.fill();
+      ctx.strokeStyle = n.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var lines = n.label.split('\n');
+      if (n.label.length > 14) {
+        ctx.font = '9px system-ui, sans-serif';
+      }
+      ctx.fillText(n.label, n.x, n.y + n.r + 14);
+    });
   }
 
   // ---- Area Chart (timeline) ----
@@ -416,12 +645,11 @@ body {
     var allValues = [];
     datasets.forEach(function(ds) { allValues = allValues.concat(ds.data); });
     var maxVal = Math.max.apply(null, allValues);
-    maxVal = Math.ceil(maxVal / 100) * 100 || 10;
+    maxVal = Math.max(Math.ceil(maxVal / 1) * 1, 2);
 
     ctx.clearRect(0, 0, w, h);
 
-    // Grid lines
-    var gridSteps = 5;
+    var gridSteps = 4;
     ctx.strokeStyle = 'rgba(42,53,72,0.5)';
     ctx.lineWidth = 0.5;
     ctx.font = '10px system-ui, sans-serif';
@@ -437,16 +665,14 @@ body {
       ctx.fillText(Math.round(maxVal * g / gridSteps), pad.left - 6, gy);
     }
 
-    // X labels
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    var step = Math.ceil(labels.length / 12);
+    var step = Math.max(1, Math.ceil(labels.length / 10));
     for (var i = 0; i < labels.length; i += step) {
       var lx = pad.left + (i / (labels.length - 1)) * cw;
       ctx.fillText(labels[i], lx, h - pad.bottom + 8);
     }
 
-    // Draw datasets (back to front: low first so critical is on top)
     datasets.forEach(function(ds) {
       var points = ds.data.map(function(v, idx) {
         return {
@@ -455,7 +681,6 @@ body {
         };
       });
 
-      // Fill
       ctx.beginPath();
       ctx.moveTo(points[0].x, pad.top + ch);
       points.forEach(function(p) { ctx.lineTo(p.x, p.y); });
@@ -464,7 +689,6 @@ body {
       ctx.fillStyle = ds.fill;
       ctx.fill();
 
-      // Line
       ctx.beginPath();
       points.forEach(function(p, idx) {
         if (idx === 0) ctx.moveTo(p.x, p.y);
@@ -473,9 +697,17 @@ body {
       ctx.strokeStyle = ds.color;
       ctx.lineWidth = 1.5;
       ctx.stroke();
+
+      points.forEach(function(p, idx) {
+        if (ds.data[idx] > 0) {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+          ctx.fillStyle = ds.color;
+          ctx.fill();
+        }
+      });
     });
 
-    // Legend
     var legendEl = document.getElementById('timeline-legend');
     legendEl.innerHTML = datasets.slice().reverse().map(function(ds) {
       return '<div class="legend-item"><div class="legend-dot" style="background:' + ds.color + '"></div>' + ds.label + '</div>';
@@ -491,7 +723,7 @@ body {
     var labels = Object.keys(protoData);
     var values = Object.values(protoData);
     var total = values.reduce(function(a, b) { return a + b; }, 0);
-    var colors = ['#3b82f6', '#6366f1', '#8b5cf6', '#06b6d4', '#14b8a6', '#64748b'];
+    var colors = ['#3b82f6', '#6366f1', '#8b5cf6', '#06b6d4', '#64748b'];
 
     var cx = w / 2;
     var cy = h / 2;
@@ -512,7 +744,6 @@ body {
       startAngle += sliceAngle;
     });
 
-    // Center text
     ctx.fillStyle = '#e2e8f0';
     ctx.font = 'bold 20px system-ui, sans-serif';
     ctx.textAlign = 'center';
@@ -522,7 +753,6 @@ body {
     ctx.font = '10px system-ui, sans-serif';
     ctx.fillText('Total', cx, cy + 10);
 
-    // Legend below chart
     var legendEl = document.getElementById('proto-legend');
     legendEl.innerHTML = labels.map(function(lbl, i) {
       return '<div class="proto-row">' +
@@ -532,7 +762,6 @@ body {
       '</div>';
     }).join('');
 
-    // Bandwidth
     document.getElementById('bw-in').textContent = bwData.inbound_gbps;
     document.getElementById('bw-out').textContent = bwData.outbound_gbps;
     document.getElementById('bw-in-peak').textContent = bwData.peak_inbound_gbps + ' Gbps';
@@ -555,7 +784,7 @@ body {
   function renderThreats(data) {
     var tbody = document.getElementById('threat-tbody');
     var threats = data.top_threats;
-    document.getElementById('threat-count').textContent = threats.length + ' Active';
+    document.getElementById('threat-count').textContent = threats.length + ' Alerts';
 
     tbody.innerHTML = threats.map(function(t) {
       return '<tr>' +
@@ -609,6 +838,7 @@ body {
           '<div class="meter"><div class="meter-label"><span>MEM</span><span>' + s.memory + '%</span></div>' +
             '<div class="meter-bar"><div class="meter-fill ' + meterClass(s.memory) + '" style="width:' + s.memory + '%"></div></div></div>' +
         '</div>' +
+        (s.note ? '<div class="system-note">' + s.note + '</div>' : '') +
         '<div class="system-footer"><span>Uptime: ' + s.uptime + '</span>' +
           '<span class="alert-count ' + (s.alerts === 0 ? 'none' : '') + '">Alerts: ' + s.alerts + '</span></div>' +
       '</div>';
@@ -617,14 +847,11 @@ body {
 
   function simulateLive(data) {
     setInterval(function() {
-      ['critical', 'high', 'medium', 'low'].forEach(function(f) {
-        var base = data.summary[f];
-        var val = Math.max(0, base + Math.floor(Math.random() * 3) - 1);
-        document.getElementById('count-' + f).textContent = fmt(val);
-      });
       data.systems.forEach(function(s) {
-        s.cpu = Math.min(100, Math.max(5, s.cpu + Math.floor(Math.random() * 7) - 3));
-        s.memory = Math.min(100, Math.max(5, s.memory + Math.floor(Math.random() * 5) - 2));
+        if (s.status !== 'critical') {
+          s.cpu = Math.min(100, Math.max(5, s.cpu + Math.floor(Math.random() * 7) - 3));
+          s.memory = Math.min(100, Math.max(5, s.memory + Math.floor(Math.random() * 5) - 2));
+        }
       });
       renderSystems(data);
     }, 5000);
@@ -634,8 +861,11 @@ body {
     .then(function(r) { return r.json(); })
     .then(function(data) {
       renderSummary(data);
+      renderKillChain(data);
+      renderMitre(data);
       drawAreaChart('timelineChart', data);
       drawDoughnutChart('protocolChart', data.network_traffic.protocol_distribution, data.network_traffic.bandwidth);
+      drawTopology(data);
       renderThreats(data);
       renderNetwork(data);
       renderSystems(data);
@@ -644,6 +874,7 @@ body {
       window.addEventListener('resize', function() {
         drawAreaChart('timelineChart', data);
         drawDoughnutChart('protocolChart', data.network_traffic.protocol_distribution, data.network_traffic.bandwidth);
+        drawTopology(data);
       });
     });
 })();

@@ -1,4 +1,4 @@
-"""Unit tests for STIX 2.1 export."""
+"""Unit tests for STIX 2.1 export including ThreatActor."""
 
 import json
 import os
@@ -7,7 +7,10 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from stix_export import ioc_to_stix_indicator, export_to_stix_bundle, export_to_stix_json
+from stix_export import (
+    ioc_to_stix_indicator, export_to_stix_bundle, export_to_stix_json,
+    LAZARUS_THREAT_ACTOR,
+)
 
 
 class TestSTIXExport(unittest.TestCase):
@@ -52,14 +55,52 @@ class TestSTIXExport(unittest.TestCase):
         bundle = export_to_stix_bundle(iocs)
         self.assertEqual(bundle["type"], "bundle")
         self.assertTrue(bundle["id"].startswith("bundle--"))
-        self.assertEqual(len(bundle["objects"]), 2)
+        indicators = [o for o in bundle["objects"] if o["type"] == "indicator"]
+        self.assertEqual(len(indicators), 2)
+
+    def test_bundle_includes_threat_actor(self):
+        iocs = [self._make_ioc()]
+        bundle = export_to_stix_bundle(iocs, include_threat_actor=True)
+        types = [o["type"] for o in bundle["objects"]]
+        self.assertIn("threat-actor", types)
+        self.assertIn("relationship", types)
+        actor = [o for o in bundle["objects"] if o["type"] == "threat-actor"][0]
+        self.assertEqual(actor["name"], "Lazarus Group")
+
+    def test_bundle_threat_actor_details(self):
+        self.assertEqual(LAZARUS_THREAT_ACTOR["name"], "Lazarus Group")
+        self.assertIn("nation-state", LAZARUS_THREAT_ACTOR["threat_actor_types"])
+        self.assertEqual(LAZARUS_THREAT_ACTOR["resource_level"], "government")
+        self.assertIn("financial-gain", LAZARUS_THREAT_ACTOR["goals"])
+        self.assertIn("intelligence-collection", LAZARUS_THREAT_ACTOR["goals"])
+        aliases = LAZARUS_THREAT_ACTOR["aliases"]
+        self.assertIn("UNC4736", aliases)
+        self.assertIn("LABYRINTH CHOLLIMA", aliases)
+
+    def test_bundle_relationships(self):
+        iocs = [self._make_ioc(), self._make_ioc(type="domain", value="evil.com")]
+        bundle = export_to_stix_bundle(iocs, include_threat_actor=True)
+        rels = [o for o in bundle["objects"] if o["type"] == "relationship"]
+        self.assertEqual(len(rels), 2)
+        for rel in rels:
+            self.assertEqual(rel["relationship_type"], "indicates")
+            self.assertEqual(rel["target_ref"], LAZARUS_THREAT_ACTOR["id"])
+
+    def test_bundle_without_threat_actor(self):
+        iocs = [self._make_ioc()]
+        bundle = export_to_stix_bundle(iocs, include_threat_actor=False)
+        types = [o["type"] for o in bundle["objects"]]
+        self.assertNotIn("threat-actor", types)
+        self.assertNotIn("relationship", types)
+        self.assertEqual(len(bundle["objects"]), 1)
 
     def test_json_export(self):
         iocs = [self._make_ioc()]
         result = export_to_stix_json(iocs)
         parsed = json.loads(result)
         self.assertEqual(parsed["type"], "bundle")
-        self.assertEqual(len(parsed["objects"]), 1)
+        indicators = [o for o in parsed["objects"] if o["type"] == "indicator"]
+        self.assertEqual(len(indicators), 1)
 
     def test_confidence_preserved(self):
         indicator = ioc_to_stix_indicator(self._make_ioc(confidence=75))
@@ -67,6 +108,10 @@ class TestSTIXExport(unittest.TestCase):
 
     def test_empty_export(self):
         bundle = export_to_stix_bundle([])
+        self.assertEqual(len(bundle["objects"]), 0)
+
+    def test_empty_export_no_threat_actor(self):
+        bundle = export_to_stix_bundle([], include_threat_actor=True)
         self.assertEqual(len(bundle["objects"]), 0)
 
 
