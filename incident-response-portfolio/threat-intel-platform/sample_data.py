@@ -1,78 +1,182 @@
-"""Load sample IOC data for demonstration."""
+"""Load 3CX Supply Chain Attack (2023) IOC data for demonstration.
+
+Based on real-world Lazarus Group (UNC4736) supply chain compromise of 3CXDesktopApp.
+IOC sources: CrowdStrike, SentinelOne, Mandiant, Volexity.
+"""
 
 from models import add_ioc, init_db
 
+THREAT_GROUP = "Lazarus Group / UNC4736"
+CAMPAIGN = "3CX Supply Chain Attack (C0057)"
+
 SAMPLE_IOCS = [
-    # Malware C2 IPs
-    {"type": "ip", "value": "185.220.101.42", "threat_type": "c2",
-     "severity": "critical", "confidence": 95, "source": "abuse.ch",
-     "description": "Emotet C2 server", "tags": "emotet,trojan,banking"},
-    {"type": "ip", "value": "91.219.236.222", "threat_type": "malware",
-     "severity": "high", "confidence": 88, "source": "virustotal",
-     "description": "Cobalt Strike beacon server", "tags": "cobaltstrike,apt"},
-    {"type": "ip", "value": "45.33.32.156", "threat_type": "scanner",
-     "severity": "low", "confidence": 60, "source": "honeypot",
-     "description": "Known port scanner", "tags": "scanner,recon"},
-    {"type": "ip", "value": "198.51.100.23", "threat_type": "malware",
-     "severity": "high", "confidence": 82, "source": "mandiant",
-     "description": "APT29 infrastructure", "tags": "apt29,cozyBear"},
-    {"type": "ip", "value": "203.0.113.50", "threat_type": "botnet",
-     "severity": "medium", "confidence": 70, "source": "shadowserver",
-     "description": "Mirai botnet node", "tags": "mirai,iot,botnet"},
+    # --- Malware Hashes (SHA256) ---
+    {"type": "sha256",
+     "value": "7986bbaee8940da11ce089383521ab420c443ab7b15ed42aed91fd31ce833896",
+     "threat_type": "malware", "severity": "critical", "confidence": 99,
+     "source": "CrowdStrike",
+     "description": "ffmpeg.dll - Trojanized DLL used for side-loading in 3CXDesktopApp (TAXHAUL)",
+     "tags": "3cx,lazarus,dll-sideload,T1574.002,supply-chain"},
+    {"type": "sha256",
+     "value": "11be1803e2e307b647a8a7e02d128335c448ff741bf06bf52b332e0bbf423b03",
+     "threat_type": "malware", "severity": "critical", "confidence": 99,
+     "source": "SentinelOne",
+     "description": "d3dcompiler_47.dll - Payload DLL containing encrypted VEILEDSIGNAL shellcode",
+     "tags": "3cx,lazarus,veiledsignal,T1140,supply-chain"},
+    {"type": "sha256",
+     "value": "aa124a4b4df12b34e74ee7f6c683b2ebec4ce9a8edcf9be345823b4fdcded281",
+     "threat_type": "malware", "severity": "critical", "confidence": 98,
+     "source": "Mandiant",
+     "description": "3CXDesktopApp-18.12.407.msi - Trojanized installer (Windows)",
+     "tags": "3cx,lazarus,installer,T1195.002,supply-chain"},
+    {"type": "sha256",
+     "value": "59e1edf4d82fae4978e97512b0331b7eb21dd4b838b850ba46794d9c7a2c0983",
+     "threat_type": "malware", "severity": "critical", "confidence": 98,
+     "source": "Mandiant",
+     "description": "3CXDesktopApp-18.12.416.msi - Trojanized installer (Windows, updated)",
+     "tags": "3cx,lazarus,installer,T1195.002,supply-chain"},
 
-    # Malicious domains
-    {"type": "domain", "value": "evil-login.example.com", "threat_type": "phishing",
-     "severity": "high", "confidence": 92, "source": "phishtank",
-     "description": "Credential harvesting site mimicking bank login", "tags": "phishing,banking,credential"},
-    {"type": "domain", "value": "update-service.example.net", "threat_type": "c2",
-     "severity": "critical", "confidence": 97, "source": "abuse.ch",
-     "description": "TrickBot C2 domain", "tags": "trickbot,c2,banking"},
-    {"type": "domain", "value": "free-download.example.org", "threat_type": "malware",
-     "severity": "medium", "confidence": 75, "source": "urlhaus",
-     "description": "Malware distribution site", "tags": "malware,distribution"},
-    {"type": "domain", "value": "cdn-static.example.info", "threat_type": "apt",
-     "severity": "critical", "confidence": 90, "source": "mandiant",
-     "description": "APT41 staging domain", "tags": "apt41,china,staging"},
+    # --- Malware Hashes (MD5) ---
+    {"type": "md5",
+     "value": "74bc2d0b6680faa1a5a76b27e5479cbc",
+     "threat_type": "malware", "severity": "critical", "confidence": 99,
+     "source": "CrowdStrike",
+     "description": "ffmpeg.dll MD5 - Trojanized DLL for 3CXDesktopApp side-loading",
+     "tags": "3cx,lazarus,dll-sideload,T1574.002,supply-chain"},
+    {"type": "md5",
+     "value": "82187ad3f0c6c225e2fba0c867280cc9",
+     "threat_type": "malware", "severity": "critical", "confidence": 99,
+     "source": "SentinelOne",
+     "description": "d3dcompiler_47.dll MD5 - Encrypted VEILEDSIGNAL payload carrier",
+     "tags": "3cx,lazarus,veiledsignal,T1140,supply-chain"},
 
-    # Malware hashes (MD5)
-    {"type": "md5", "value": "d41d8cd98f00b204e9800998ecf8427e", "threat_type": "malware",
-     "severity": "high", "confidence": 85, "source": "virustotal",
-     "description": "Emotet dropper sample", "tags": "emotet,dropper"},
-    {"type": "md5", "value": "098f6bcd4621d373cade4e832627b4f6", "threat_type": "ransomware",
-     "severity": "critical", "confidence": 98, "source": "hybrid-analysis",
-     "description": "LockBit 3.0 ransomware binary", "tags": "lockbit,ransomware"},
+    # --- C2 Domains (21) ---
+    {"type": "domain", "value": "akamaicontainer.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 97,
+     "source": "Volexity",
+     "description": "Lazarus C2 domain masquerading as Akamai infrastructure",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "akamaitechcloudservices.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 97,
+     "source": "CrowdStrike",
+     "description": "Lazarus C2 domain masquerading as Akamai cloud services",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "azuredeploystore.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 97,
+     "source": "SentinelOne",
+     "description": "Lazarus C2 domain masquerading as Azure deployment store",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "azureonlinecloud.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 96,
+     "source": "Mandiant",
+     "description": "Lazarus C2 domain masquerading as Azure cloud",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "azureonlinestorage.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 96,
+     "source": "Volexity",
+     "description": "Lazarus C2 domain masquerading as Azure storage",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "dunamistrd.com",
+     "threat_type": "c2", "severity": "high", "confidence": 93,
+     "source": "CrowdStrike",
+     "description": "Lazarus C2 domain used in 3CX campaign",
+     "tags": "3cx,lazarus,c2,T1071.001"},
+    {"type": "domain", "value": "glcloudservice.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 96,
+     "source": "SentinelOne",
+     "description": "Lazarus C2 domain masquerading as Google Cloud",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "journalide.org",
+     "threat_type": "c2", "severity": "high", "confidence": 92,
+     "source": "Mandiant",
+     "description": "Lazarus C2 domain used in 3CX campaign",
+     "tags": "3cx,lazarus,c2,T1071.001"},
+    {"type": "domain", "value": "msedgepackageinfo.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 96,
+     "source": "CrowdStrike",
+     "description": "Lazarus C2 domain masquerading as Microsoft Edge updates",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "msstorageazure.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 96,
+     "source": "Volexity",
+     "description": "Lazarus C2 domain masquerading as MS Azure storage",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "msstorageboxes.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 95,
+     "source": "SentinelOne",
+     "description": "Lazarus C2 domain masquerading as MS storage",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "officeaddons.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 96,
+     "source": "Mandiant",
+     "description": "Lazarus C2 domain masquerading as Office add-ons",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "officestoragebox.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 95,
+     "source": "CrowdStrike",
+     "description": "Lazarus C2 domain masquerading as Office storage",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "pbxcloudeservices.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 97,
+     "source": "SentinelOne",
+     "description": "Lazarus C2 domain related to PBX/VoIP services",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "pbxphonenetwork.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 97,
+     "source": "Volexity",
+     "description": "Lazarus C2 domain related to PBX phone network",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "pbxsources.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 96,
+     "source": "CrowdStrike",
+     "description": "Lazarus C2 domain related to PBX sources",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "qwepoi123098.com",
+     "threat_type": "c2", "severity": "high", "confidence": 90,
+     "source": "Mandiant",
+     "description": "Lazarus C2 domain with randomized name pattern",
+     "tags": "3cx,lazarus,c2,T1071.001"},
+    {"type": "domain", "value": "sbmsa.wiki",
+     "threat_type": "c2", "severity": "high", "confidence": 91,
+     "source": "SentinelOne",
+     "description": "Lazarus C2 domain used in 3CX campaign",
+     "tags": "3cx,lazarus,c2,T1071.001"},
+    {"type": "domain", "value": "sourceslabs.com",
+     "threat_type": "c2", "severity": "high", "confidence": 93,
+     "source": "Volexity",
+     "description": "Lazarus C2 domain used in 3CX campaign",
+     "tags": "3cx,lazarus,c2,T1071.001"},
+    {"type": "domain", "value": "visualstudiofactory.com",
+     "threat_type": "c2", "severity": "critical", "confidence": 96,
+     "source": "CrowdStrike",
+     "description": "Lazarus C2 domain masquerading as Visual Studio",
+     "tags": "3cx,lazarus,c2,T1071.001,T1573.002"},
+    {"type": "domain", "value": "zacharryblogs.com",
+     "threat_type": "c2", "severity": "high", "confidence": 92,
+     "source": "Mandiant",
+     "description": "Lazarus C2 domain used in 3CX campaign",
+     "tags": "3cx,lazarus,c2,T1071.001"},
 
-    # Malware hashes (SHA256)
-    {"type": "sha256", "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-     "threat_type": "malware", "severity": "high", "confidence": 91, "source": "malwarebazaar",
-     "description": "QakBot loader", "tags": "qakbot,loader,banking"},
-    {"type": "sha256", "value": "a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e",
-     "threat_type": "apt", "severity": "critical", "confidence": 94, "source": "mandiant",
-     "description": "SolarWinds SUNBURST backdoor", "tags": "sunburst,apt29,supply-chain"},
+    # --- Staging URL (GitHub ICO) ---
+    {"type": "url",
+     "value": "https://raw.githubusercontent.com/IconStorages/images/main/icon0.ico",
+     "threat_type": "malware", "severity": "high", "confidence": 95,
+     "source": "SentinelOne",
+     "description": "GitHub-hosted ICO file containing encoded C2 URLs (icon0.ico through icon15.ico)",
+     "tags": "3cx,lazarus,staging,github,T1102,T1027"},
+]
 
-    # Malicious URLs
-    {"type": "url", "value": "https://evil-login.example.com/wp-admin/login.php",
-     "threat_type": "phishing", "severity": "high", "confidence": 93, "source": "phishtank",
-     "description": "WordPress admin phishing page", "tags": "phishing,wordpress"},
-    {"type": "url", "value": "http://free-download.example.org/update.exe",
-     "threat_type": "malware", "severity": "critical", "confidence": 96, "source": "urlhaus",
-     "description": "Malware payload download URL", "tags": "malware,payload,exe"},
-
-    # Malicious emails
-    {"type": "email", "value": "admin@evil-login.example.com", "threat_type": "phishing",
-     "severity": "medium", "confidence": 80, "source": "spamhaus",
-     "description": "Phishing campaign sender", "tags": "phishing,spam"},
-    {"type": "email", "value": "support@update-service.example.net", "threat_type": "spam",
-     "severity": "low", "confidence": 65, "source": "spamhaus",
-     "description": "Spam campaign sender address", "tags": "spam,bulk"},
-
-    # Additional threat intelligence
-    {"type": "ip", "value": "10.0.0.1", "threat_type": "unknown",
-     "severity": "low", "confidence": 30, "source": "internal",
-     "description": "Internal scan detected - possible lateral movement", "tags": "internal,lateral"},
-    {"type": "domain", "value": "data-exfil.example.biz", "threat_type": "apt",
-     "severity": "critical", "confidence": 88, "source": "crowdstrike",
-     "description": "Data exfiltration endpoint used by FancyBear", "tags": "apt28,fancybear,exfil"},
+MITRE_TECHNIQUES = [
+    "T1195.002",  # Supply Chain Compromise: Compromise Software Supply Chain
+    "T1574.002",  # Hijack Execution Flow: DLL Side-Loading
+    "T1140",      # Deobfuscate/Decode Files or Information
+    "T1573.002",  # Encrypted Channel: Asymmetric Cryptography
+    "T1071.001",  # Application Layer Protocol: Web Protocols
+    "T1497.003",  # Virtualization/Sandbox Evasion: Time Based Evasion
+    "T1027",      # Obfuscated Files or Information
+    "T1553.002",  # Subvert Trust Controls: Code Signing
+    "T1005",      # Data from Local System
+    "T1041",      # Exfiltration Over C2 Channel
 ]
 
 
@@ -94,4 +198,4 @@ def load_sample_data(db_path=None):
 
 if __name__ == "__main__":
     count = load_sample_data()
-    print(f"Loaded {count} sample IOCs into the database.")
+    print(f"Loaded {count} 3CX Supply Chain Attack IOCs into the database.")

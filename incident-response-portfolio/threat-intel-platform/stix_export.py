@@ -1,4 +1,4 @@
-"""Export IOCs to STIX 2.1 JSON format."""
+"""Export IOCs to STIX 2.1 JSON format with ThreatActor support."""
 
 import json
 import uuid
@@ -24,6 +24,35 @@ THREAT_TYPE_TO_LABEL = {
     "spam": "anomalous-activity",
     "scanner": "benign",
     "unknown": "unknown",
+}
+
+LAZARUS_THREAT_ACTOR = {
+    "type": "threat-actor",
+    "spec_version": "2.1",
+    "id": "threat-actor--0c5b049f-9742-4a5e-9bae-c48a1c452c3e",
+    "created": "2023-03-29T00:00:00.000Z",
+    "modified": "2023-04-20T00:00:00.000Z",
+    "name": "Lazarus Group",
+    "description": "North Korean state-sponsored threat group also tracked as UNC4736, LABYRINTH CHOLLIMA, and ZINC. Responsible for the 2023 3CX supply chain attack (MITRE C0057) which compromised the 3CXDesktopApp build pipeline through a prior Trading Technologies X_TRADER compromise. The group targets financial institutions, cryptocurrency exchanges, and technology companies for both espionage and financial gain.",
+    "threat_actor_types": ["nation-state"],
+    "aliases": ["UNC4736", "LABYRINTH CHOLLIMA", "ZINC", "Hidden Cobra", "APT38"],
+    "roles": ["agent", "infrastructure-operator"],
+    "goals": ["financial-gain", "intelligence-collection"],
+    "sophistication": "expert",
+    "resource_level": "government",
+    "primary_motivation": "organizational-gain",
+    "secondary_motivations": ["ideology", "personal-gain"],
+    "labels": ["nation-state", "north-korea", "lazarus", "supply-chain"],
+    "external_references": [
+        {"source_name": "MITRE ATT&CK", "external_id": "G0032",
+         "url": "https://attack.mitre.org/groups/G0032/"},
+        {"source_name": "MITRE ATT&CK Campaign", "external_id": "C0057",
+         "description": "3CX Supply Chain Compromise"},
+        {"source_name": "CrowdStrike",
+         "description": "LABYRINTH CHOLLIMA / 3CX Supply Chain Attack"},
+        {"source_name": "Mandiant",
+         "description": "UNC4736 - 3CX Supply Chain Compromise"},
+    ],
 }
 
 
@@ -63,8 +92,30 @@ def ioc_to_stix_indicator(ioc: dict) -> dict:
     }
 
 
-def export_to_stix_bundle(iocs: list[dict]) -> dict:
-    objects = [ioc_to_stix_indicator(ioc) for ioc in iocs]
+def _build_relationships(indicators: list[dict], threat_actor: dict) -> list[dict]:
+    relationships = []
+    for ind in indicators:
+        relationships.append({
+            "type": "relationship",
+            "spec_version": "2.1",
+            "id": _make_id("relationship"),
+            "created": datetime.now(timezone.utc).isoformat(),
+            "modified": datetime.now(timezone.utc).isoformat(),
+            "relationship_type": "indicates",
+            "source_ref": ind["id"],
+            "target_ref": threat_actor["id"],
+        })
+    return relationships
+
+
+def export_to_stix_bundle(iocs: list[dict], include_threat_actor: bool = True) -> dict:
+    indicators = [ioc_to_stix_indicator(ioc) for ioc in iocs]
+    objects = list(indicators)
+
+    if include_threat_actor and indicators:
+        objects.append(LAZARUS_THREAT_ACTOR)
+        objects.extend(_build_relationships(indicators, LAZARUS_THREAT_ACTOR))
+
     return {
         "type": "bundle",
         "id": _make_id("bundle"),
@@ -72,6 +123,7 @@ def export_to_stix_bundle(iocs: list[dict]) -> dict:
     }
 
 
-def export_to_stix_json(iocs: list[dict], indent: int = 2) -> str:
-    bundle = export_to_stix_bundle(iocs)
+def export_to_stix_json(iocs: list[dict], indent: int = 2,
+                        include_threat_actor: bool = True) -> str:
+    bundle = export_to_stix_bundle(iocs, include_threat_actor=include_threat_actor)
     return json.dumps(bundle, indent=indent, ensure_ascii=False)
