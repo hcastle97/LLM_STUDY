@@ -1,0 +1,248 @@
+id: apt_compromise
+name: APT 침해사고 대응
+playbook_code: PB-APT-001
+category: apt_compromise
+severity: critical
+description: >
+  APT(Advanced Persistent Threat) 그룹에 의한 침해사고 대응 플레이북.
+  공급망 웹서버 침투, 내부 이동, 데이터 유출까지의 전 과정에 대한
+  탐지-분석-격리-제거-복구-사후분석 절차를 정의합니다.
+
+mitre_attack:
+  - id: T1595
+    tactic: Reconnaissance
+    technique: Active Scanning
+  - id: T1110
+    tactic: Credential Access
+    technique: Brute Force
+  - id: T1059.004
+    tactic: Execution
+    technique: "Command and Scripting Interpreter: Unix Shell"
+  - id: T1505.003
+    tactic: Persistence
+    technique: "Server Software Component: Web Shell"
+  - id: T1053.003
+    tactic: Persistence
+    technique: "Scheduled Task/Job: Cron"
+  - id: T1574.006
+    tactic: Persistence
+    technique: "Hijack Execution Flow: Dynamic Linker Hijacking (ld.so.preload)"
+  - id: T1021.004
+    tactic: Lateral Movement
+    technique: "Remote Services: SSH"
+  - id: T1078
+    tactic: Privilege Escalation
+    technique: Valid Accounts
+  - id: T1041
+    tactic: Exfiltration
+    technique: Exfiltration Over C2 Channel
+  - id: T1071.001
+    tactic: "Command and Control"
+    technique: "Application Layer Protocol: Web Protocols"
+
+roles:
+  - SOC L1
+  - SOC L2
+  - TI팀
+  - 인프라팀
+  - DFIR팀
+  - 보안팀
+  - CISO
+
+phases:
+  - detection
+  - analysis
+  - containment
+  - eradication
+  - recovery
+  - post_incident
+
+steps:
+  # Phase 1: Detection (탐지)
+  - name: SIEM 알림 확인 및 초기 분류
+    phase: detection
+    description: SIEM에서 발생한 보안 알림을 확인하고 심각도를 분류합니다.
+    role: SOC L1
+    mode: manual
+    commands:
+      - "# SIEM 알림 대시보드에서 critical/high 알림 확인"
+      - "# 알림 유형: SSH 브루트포스, 의심 아웃바운드 트래픽, 웹셸 접근"
+
+  - name: 인시던트 티켓 생성
+    phase: detection
+    description: 인시던트 관리 시스템에 티켓을 생성하고 severity를 critical로 설정합니다.
+    role: SOC L1
+    mode: manual
+    commands:
+      - "python -m ir_tool.cli create 'APT 침해사고 - 웹서버 침투' -s critical -c apt_compromise -d '다수 SIEM 알림 발생: SSH 브루트포스, 웹셸, 의심 C2 통신'"
+
+  # Phase 2: Analysis (분석)
+  - name: 로그 상관분석
+    phase: analysis
+    description: SIEM 로그 상관분석으로 공격 체인을 재구성합니다.
+    role: SOC L2
+    mode: manual
+    commands:
+      - "# auth.log - SSH 브루트포스 흔적 분석"
+      - "grep 'Failed password' /var/log/auth.log | awk '{print $11}' | sort | uniq -c | sort -rn"
+      - "# access.log - 웹셸 접근 로그 분석"
+      - "grep 'shell.php' /var/log/apache2/access.log"
+      - "# 네트워크 로그 - C2 통신 분석"
+      - "grep -E '103\\.224\\.182\\.251|91\\.219\\.237\\.88' /var/log/syslog"
+
+  - name: 위협 인텔리전스 IOC 조회
+    phase: analysis
+    description: TI 플랫폼에서 관련 IOC를 조회하여 위협 그룹을 식별합니다.
+    role: TI팀
+    mode: manual
+    commands:
+      - "python cli.py search 45.33.32.156"
+      - "python cli.py search 185.220.101.42"
+      - "python cli.py search 103.224.182.251"
+      - "python cli.py search 91.219.237.88"
+
+  - name: 공격 범위 및 영향도 평가
+    phase: analysis
+    description: 침해된 시스템 범위와 데이터 유출 가능성을 평가합니다.
+    role: SOC L2
+    mode: manual
+    commands:
+      - "# 영향 받은 호스트: web-srv-01(10.0.0.10), db-srv-01(172.16.1.100)"
+      - "# 내부 이동 경로 분석"
+      - "# 유출 데이터 범위 추정"
+
+  # Phase 3: Containment (격리)
+  - name: 침해 호스트 네트워크 격리
+    phase: containment
+    description: 1차 침투 대상 서버를 네트워크에서 격리합니다.
+    role: 인프라팀
+    mode: auto
+    commands:
+      - "iptables -A INPUT -s 0.0.0.0/0 -d 10.0.0.10 -j DROP"
+      - "iptables -A OUTPUT -s 10.0.0.10 -d 0.0.0.0/0 -j DROP"
+      - "# 관리 네트워크 대역만 허용"
+      - "iptables -I INPUT -s 10.0.100.0/24 -d 10.0.0.10 -j ACCEPT"
+
+  - name: C2 IP/도메인 방화벽 차단
+    phase: containment
+    description: 식별된 C2 서버 IP와 도메인을 방화벽에서 차단합니다.
+    role: 인프라팀
+    mode: auto
+    commands:
+      - "iptables -A OUTPUT -d 103.224.182.251 -j DROP"
+      - "iptables -A OUTPUT -d 91.219.237.88 -j DROP"
+      - "iptables -A OUTPUT -d 45.33.32.156 -j DROP"
+      - "iptables -A OUTPUT -d 185.220.101.42 -j DROP"
+
+  # Phase 4: Eradication (제거)
+  - name: 메모리 덤프 및 디스크 포렌식 수집
+    phase: eradication
+    description: 증거 보전을 위해 메모리 덤프와 디스크 이미지를 수집합니다.
+    role: DFIR팀
+    mode: manual
+    commands:
+      - "# 메모리 덤프 수집"
+      - "sudo dd if=/dev/mem of=/forensics/web-srv-01_mem.raw"
+      - "# 디스크 이미지 수집"
+      - "sudo dd if=/dev/sda of=/forensics/web-srv-01_disk.img bs=4M"
+      - "# 해시 무결성 검증"
+      - "sha256sum /forensics/web-srv-01_*.raw /forensics/web-srv-01_*.img > /forensics/hashes.txt"
+
+  - name: 웹셸 제거
+    phase: eradication
+    description: 웹 서버에 설치된 웹셸(shell.php)을 제거합니다.
+    role: DFIR팀
+    mode: manual
+    commands:
+      - "find /var/www -name 'shell.php' -exec rm -v {} \\;"
+      - "find /var/www -name '*.php' -newer /var/www/html/index.html -exec ls -la {} \\;"
+      - "# 추가 웹셸 존재 여부 확인"
+      - "grep -rl 'eval\\|base64_decode\\|system\\|passthru' /var/www/html/"
+
+  - name: 백도어 및 루트킷 제거
+    phase: eradication
+    description: crontab 백도어와 ld_preload 루트킷을 제거합니다.
+    role: DFIR팀
+    mode: manual
+    commands:
+      - "# crontab 백도어 확인 및 제거"
+      - "crontab -l -u www-data"
+      - "crontab -r -u www-data"
+      - "# ld.so.preload 루트킷 제거"
+      - "cat /etc/ld.so.preload"
+      - "rm -f /etc/ld.so.preload"
+      - "# 의심 공유 라이브러리 제거"
+      - "find /tmp /var/tmp -name '*.so' -exec rm -v {} \\;"
+
+  - name: 계정 보안 조치
+    phase: eradication
+    description: 전체 패스워드 리셋, SSH 키 교체, 침해 계정 비활성화를 수행합니다.
+    role: 보안팀
+    mode: manual
+    commands:
+      - "# 전체 패스워드 강제 변경"
+      - "chage -d 0 deploy"
+      - "chage -d 0 www-data"
+      - "# SSH 키 재생성"
+      - "rm -f /home/*/.ssh/authorized_keys"
+      - "# deploy 계정 비활성화"
+      - "usermod -L deploy"
+      - "# sudo 권한 재검토"
+      - "visudo"
+
+  # Phase 5: Recovery (복구)
+  - name: 클린 백업에서 웹서버 복원
+    phase: recovery
+    description: 검증된 클린 백업에서 웹 서버를 복원합니다.
+    role: 인프라팀
+    mode: manual
+    commands:
+      - "# 클린 백업 무결성 검증"
+      - "sha256sum -c /backup/web-srv-01_checksums.txt"
+      - "# 웹 서버 복원"
+      - "rsync -avz /backup/web-srv-01/www/ /var/www/html/"
+      - "# Apache 설정 복원"
+      - "cp /backup/web-srv-01/apache2.conf /etc/apache2/apache2.conf"
+      - "systemctl restart apache2"
+
+  - name: 서비스 재개 및 모니터링 강화
+    phase: recovery
+    description: 서비스를 재개하고 강화된 모니터링 룰을 적용합니다.
+    role: 인프라팀
+    mode: manual
+    commands:
+      - "# 네트워크 격리 해제 (관리자 승인 후)"
+      - "iptables -D INPUT -s 0.0.0.0/0 -d 10.0.0.10 -j DROP"
+      - "iptables -D OUTPUT -s 10.0.0.10 -d 0.0.0.0/0 -j DROP"
+      - "# 강화 모니터링 룰 적용"
+      - "# SIEM에 IOC 기반 실시간 알림 추가"
+      - "# 네트워크 트래픽 이상 감지 임계값 하향"
+
+  # Phase 6: Post-Incident (사후분석)
+  - name: 유출 범위 확인
+    phase: post_incident
+    description: 유출된 데이터의 범위와 내용을 확인합니다.
+    role: DFIR팀
+    mode: manual
+    commands:
+      - "# DB 쿼리 로그에서 유출 쿼리 분석"
+      - "# 유출 대상: 고객 레코드 약 145,000건 (약 15MB)"
+      - "# 유출 경로: db-srv-01 → web-srv-01 → C2(103.224.182.251)"
+
+  - name: 인시던트 리포트 작성
+    phase: post_incident
+    description: 최종 인시던트 대응 리포트를 작성합니다.
+    role: DFIR팀
+    mode: manual
+    commands:
+      - "python -m ir_tool.cli report 1 -o report_INC-2024-0042.md"
+
+  - name: 개선 사항 도출 및 보고
+    phase: post_incident
+    description: 사후 분석을 통해 보안 개선 사항을 도출하고 경영진에 보고합니다.
+    role: CISO
+    mode: manual
+    commands:
+      - "# 개선사항: SSH 접근 MFA 적용, 네트워크 세그멘테이션 강화"
+      - "# 개선사항: DB 접근 통제 강화, DLP 솔루션 도입"
+      - "# 개선사항: SOC 모니터링 룰 고도화, 비상 연락체계 점검"
